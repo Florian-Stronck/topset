@@ -10,12 +10,11 @@ Available in English, Deutsch, Français and Lëtzebuergesch (**Settings → App
 
 ## What's new in 0.15
 
-[![What's new in Topset 0.15 (1 min video): the new sheet look, weight ranges, the check-in screen and Claude](docs/videos/whats-new-0.15.jpg)](https://topset-media.stronck-portfolio.workers.dev/whats-new-0.15.mp4)
+[![What's new in Topset 0.15 (1 min video): the new sheet look, weight ranges and the check-in screen](docs/videos/whats-new-0.15.jpg)](https://topset-media.stronck-portfolio.workers.dev/whats-new-0.15.mp4)
 
 - **A sheet for every page.** Overview, Athletes, Tracking, Competition and Settings now look like the programming grid: flat tables, one column per set, status as text.
 - **Weight ranges in one cell.** Type `140–150` into a Weight cell; "Range" is no longer its own kind.
 - **The check-in opens on its own screen** in the athlete app, and the phone's back button closes it.
-- **Claude can write a week** through the running desktop app (MCP server), dry run first. See [mcp/README.md](mcp/README.md).
 - **Safer saves:** the database can no longer get corrupted by being started from inside another app's sandbox, and the tray shows the save status.
 
 More videos and a tour on **[topset.cc](https://topset.cc)**. Full notes on [the release page](https://github.com/Florian-Stronck/topset/releases/tag/v0.15.0).
