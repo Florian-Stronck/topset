@@ -68,70 +68,82 @@ export function CheckinQuestions({ athleteId, questions }: { athleteId: string; 
 
   return (
     <div>
-      <div className="overflow-hidden rounded-lg border border-border">
-        {order.length === 0 && <p className="px-3 py-4 text-[12px] text-muted-2">{t("No questions yet: the app only shows their training.")}</p>}
-        {order.map((q) => (
-          <button
-            key={q.id}
-            data-question={q.id}
-            type="button"
-            draggable
-            onDragStart={() => setDragging(q.id)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => drop(q.id)}
-            onClick={() => setEditing(q)}
-            onKeyDown={(e) => {
-              if (!e.altKey) return;
-              const by = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
-              if (by === 0) return;
-              e.preventDefault();
-              move(q.id, by);
-            }}
-            title={t("Click to edit, drag or Alt+↑/↓ to reorder")}
-            className={`flex w-full items-center gap-3 border-b border-border px-3 py-2 text-left text-[13px] last:border-b-0 hover:bg-surface-2 ${
-              dragging === q.id ? "opacity-50" : ""
-            }`}
-          >
-            <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden className="shrink-0 text-muted-2">
-              {[3, 7, 11].flatMap((y) => [3, 7].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.2} fill="currentColor" />))}
-            </svg>
-            <span className="grid size-6 shrink-0 place-items-center rounded-md text-white" style={{ background: colorOf(q.color) }}>
-              <CheckinIcon name={q.icon} size={13} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{q.label}</span>
-              <span className="block text-[11.5px] text-muted-2">{whenAsked(q)}</span>
-            </span>
-            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">
-              {isBodyweight(q) ? t("Bodyweight") : t(KIND_TILES.find((k) => k.kind === q.kind)?.label ?? q.kind)}
-            </span>
-            <span className="flex w-9 shrink-0 items-center justify-end gap-1.5 text-muted-2">
-              {q.config.photo && (
-                <span title={t("Asks for a photo")}>
-                  <CheckinIcon name="camera" size={12} />
-                </span>
-              )}
-              {countsForReadiness(q) && (
-                <span title={t("Counts toward readiness")} className="text-[10px] font-semibold">
-                  R
-                </span>
-              )}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="rounded-lg border border-dashed border-border px-2.5 py-1 text-[12px] text-muted hover:border-accent hover:text-accent"
-        >
-          + {t("Add question")}
-        </button>
-        <Link href={phone ? `/a/coach/${athleteId}/body?view=wellness` : `/tracking?athlete=${athleteId}&view=wellness#checkins`} className="ml-auto text-[12px] text-muted hover:text-accent">
-          {t("See answers")} →
-        </Link>
-      </div>
+      <table className="sheet">
+        <thead>
+          <tr>
+            <th className="w-4 !px-1" aria-label={t("Reorder")} />
+            <th>{t("Question")}</th>
+            <th>{t("Answer")}</th>
+            <th>{t("Asked")}</th>
+            <th className="num">{t("Readiness")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.length === 0 && (
+            <tr>
+              <td colSpan={5} className="text-[12px] text-muted-2">
+                {t("No questions yet: the app only shows their training.")}
+              </td>
+            </tr>
+          )}
+          {order.map((q) => (
+            <tr
+              key={q.id}
+              draggable
+              onDragStart={() => setDragging(q.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => drop(q.id)}
+              onClick={() => setEditing(q)}
+              className={`cursor-pointer hover:bg-seg/50 ${dragging === q.id ? "opacity-50" : ""}`}
+            >
+              <td className="!px-1 text-muted-2" aria-hidden>
+                <svg width="10" height="14" viewBox="0 0 10 14" className="cursor-grab">
+                  {[3, 7, 11].flatMap((y) => [3, 7].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.2} fill="currentColor" />))}
+                </svg>
+              </td>
+              <td>
+                <button
+                  data-question={q.id}
+                  type="button"
+                  onKeyDown={(e) => {
+                    if (!e.altKey) return;
+                    const by = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
+                    if (by === 0) return;
+                    e.preventDefault();
+                    move(q.id, by);
+                  }}
+                  title={t("Click to edit, drag or Alt+↑/↓ to reorder")}
+                  className="text-left"
+                >
+                  {q.label}
+                </button>
+                {q.config.photo && (
+                  <span title={t("Asks for a photo")} className="ml-2 inline-block align-middle text-muted-2">
+                    <CheckinIcon name="camera" size={12} />
+                  </span>
+                )}
+              </td>
+              <td className="text-muted">{isBodyweight(q) ? t("Bodyweight") : t(KIND_TILES.find((k) => k.kind === q.kind)?.label ?? q.kind)}</td>
+              <td className="text-muted">{whenAsked(q)}</td>
+              <td className="num text-muted">{countsForReadiness(q) ? "✓" : ""}</td>
+            </tr>
+          ))}
+          <tr>
+            <td />
+            <td colSpan={4}>
+              <button type="button" onClick={() => setEditing("new")} className="text-[12px] text-muted hover:text-foreground">
+                {t("Add question")}
+              </button>
+              <Link
+                href={phone ? `/a/coach/${athleteId}/body?view=wellness` : `/tracking?athlete=${athleteId}&view=wellness#checkins`}
+                className="float-right text-[12px] text-muted hover:text-foreground"
+              >
+                {t("See answers")}
+              </Link>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       {editing && (
         <QuestionEditor
@@ -204,7 +216,7 @@ const KIND_TILES: { kind: CheckinKind; label: string; icon: React.ReactNode }[] 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mt-5">
-      <div className="mb-2 text-[11px] tracking-[0.14em] text-muted-2">{label}</div>
+      <div className="mb-2 text-[12px] text-muted-2">{label}</div>
       {children}
     </div>
   );
@@ -271,11 +283,11 @@ function QuestionEditor({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal className="max-h-[92vh] w-full max-w-[560px] overflow-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl">
+      <div role="dialog" aria-modal className="max-h-[92vh] w-full max-w-[560px] overflow-auto rounded-[6px] border border-border bg-surface p-5 shadow-2xl">
         <h2 className="text-[16px] font-semibold">{initial ? t("Edit question") : t("New question")}</h2>
 
         {!initial && (
-          <Section label={t("START FROM A PRESET")}>
+          <Section label={t("Start from a preset")}>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.filter((p) => !(hasBodyweight && p.config.bodyweight)).map((p) => (
                 <button
@@ -306,7 +318,7 @@ function QuestionEditor({
           </Section>
         )}
 
-        <Section label={t("QUESTION")}>
+        <Section label={t("Question")}>
           <div className="flex items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: color }}>
               <CheckinIcon name={q.icon} size={20} />
@@ -317,20 +329,20 @@ function QuestionEditor({
               onChange={(e) => patch({ label: e.target.value })}
               placeholder={t("How did you sleep?")}
               maxLength={120}
-              className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-[14px] outline-none placeholder:text-muted-2 focus:border-accent"
+              className="h-10 min-w-0 flex-1 rounded-[4px] border border-border bg-background px-3 text-[14px] outline-none placeholder:text-muted-2 focus:border-accent"
             />
           </div>
         </Section>
 
-        <Section label={t("ASKED")}>
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1">
+        <Section label={t("Asked")}>
+          <div className="grid grid-cols-2 gap-1 rounded-[4px] bg-seg p-0.5">
             {(["DAILY", "WEEKLY"] as const).map((c) => (
               <button
                 key={c}
                 type="button"
                 aria-pressed={q.cadence === c}
                 onClick={() => patch({ cadence: c, days: c === "WEEKLY" ? [q.days[0] ?? 0] : [] })}
-                className={`h-9 rounded-lg text-[13px] ${q.cadence === c ? "bg-surface-3 font-medium text-foreground" : "text-muted"}`}
+                className={`h-9 rounded-[4px] text-[13px] ${q.cadence === c ? "bg-surface-3 font-medium text-foreground" : "text-muted"}`}
               >
                 {c === "DAILY" ? t("Daily") : t("Weekly")}
               </button>
@@ -345,7 +357,7 @@ function QuestionEditor({
                   type="button"
                   aria-pressed={on}
                   onClick={() => (q.cadence === "DAILY" && q.days.length === 0 ? patch({ days: [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d) }) : toggleDay(d))}
-                  className={`h-7 w-9 rounded-md text-[11px] ${on ? "bg-accent-soft font-medium text-accent" : "border border-border text-muted-2 hover:text-foreground"}`}
+                  className={`h-7 w-9 rounded-[4px] text-[11px] ${on ? "bg-accent-soft font-medium text-accent" : "border border-border text-muted-2 hover:text-foreground"}`}
                 >
                   {weekdayShort(d).slice(0, 2)}
                 </button>
@@ -357,11 +369,9 @@ function QuestionEditor({
           </div>
         </Section>
 
-        <Section label={t("ANSWER")}>
+        <Section label={t("Answer")}>
           {isBodyweight(q) ? (
-            <p className="text-[12px] text-muted">
-              {t("A weigh-in, in the athlete's unit. It goes to their bodyweight log, so the trend and the weight cut read it.")}
-            </p>
+            null
           ) : (
           <>
           <div className="grid grid-cols-3 gap-1.5">
@@ -399,7 +409,7 @@ function QuestionEditor({
           )}
         </Section>
 
-        <Section label={t("ICON")}>
+        <Section label={t("Icon")}>
           <div className="flex flex-wrap gap-1.5">
             {ICON_NAMES.map((name) => (
               <button
@@ -408,7 +418,7 @@ function QuestionEditor({
                 aria-pressed={q.icon === name}
                 aria-label={name}
                 onClick={() => patch({ icon: name })}
-                className={`grid size-9 place-items-center rounded-lg border ${
+                className={`grid size-9 place-items-center rounded-[4px] border ${
                   q.icon === name ? "border-accent bg-accent-soft text-foreground" : "border-border bg-background text-muted hover:text-foreground"
                 }`}
               >
@@ -418,7 +428,7 @@ function QuestionEditor({
           </div>
         </Section>
 
-        <Section label={t("COLOR")}>
+        <Section label={t("Color")}>
           <div className="flex flex-wrap gap-2.5">
             {Object.entries(COLORS).map(([name, hex]) => (
               <button
@@ -442,19 +452,19 @@ function QuestionEditor({
               type="button"
               disabled={pending}
               onClick={() => run(onRemove)}
-              className="rounded-lg px-3 py-2 text-[13px] text-muted hover:text-miss"
+              className="rounded-[4px] px-3 py-2 text-[13px] text-muted hover:text-miss"
             >
               {t("Remove")}
             </button>
           )}
-          <button type="button" onClick={onClose} className="ml-auto rounded-lg px-4 py-2 text-[13px] text-muted hover:text-foreground">
+          <button type="button" onClick={onClose} className="ml-auto rounded-[4px] px-4 py-2 text-[13px] text-muted hover:text-foreground">
             {t("Cancel")}
           </button>
           <button
             type="button"
             disabled={!ready || pending}
             onClick={() => run(() => onSave(q))}
-            className="rounded-lg bg-accent px-4 py-2 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-40"
+            className="rounded-[4px] bg-accent px-4 py-2 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-40"
           >
             {initial ? t("Save") : t("Add question")}
           </button>
@@ -467,7 +477,7 @@ function QuestionEditor({
 /** What the answer kind needs: a unit, the ends of a scale, or the options. */
 function KindSettings({ q, onConfig }: { q: CheckinQuestionInput; onConfig: (config: CheckinQuestionInput["config"]) => void }) {
   const [option, setOption] = useState("");
-  const field = "h-9 min-w-0 rounded-lg border border-border bg-background px-2.5 text-[13px] outline-none placeholder:text-muted-2 focus:border-accent";
+  const field = "h-9 min-w-0 rounded-[4px] border border-border bg-background px-2.5 text-[13px] outline-none placeholder:text-muted-2 focus:border-accent";
 
   if (q.kind === "NUMBER") {
     const nutrientName: Record<Nutrient, string> = { kcal: t("Calories"), protein: t("Protein"), carbs: t("Carbs"), fat: t("Fat") };
@@ -555,7 +565,7 @@ function KindSettings({ q, onConfig }: { q: CheckinQuestionInput; onConfig: (con
             placeholder={t("Add an option")}
             className={`${field} flex-1`}
           />
-          <button type="button" onClick={add} className="rounded-lg border border-border px-3 text-[12px] text-muted hover:text-foreground">
+          <button type="button" onClick={add} className="rounded-[4px] border border-border px-3 text-[12px] text-muted hover:text-foreground">
             {t("Add")}
           </button>
         </div>

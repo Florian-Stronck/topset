@@ -124,7 +124,7 @@ export function flagsFor(
   }
 
   if (!overlapsSettled(phaseOverlaps(athlete.blocks, today), athlete.activeProgramId)) {
-    flags.push({ key: "overlap", text: t("Programs overlap — pick the one to train"), action: "program", urgent: true });
+    flags.push({ key: "overlap", text: t("Programs overlap. Pick the one to train"), action: "program", urgent: true });
   }
 
   const block = currentBlock(athlete.blocks, today, athlete.activeProgramId);
@@ -143,8 +143,8 @@ export function flagsFor(
         key: `ending-${block.id}`,
         text:
           window.daysLeft <= 0
-            ? t("Program has run out — nothing programmed next")
-            : t(window.daysLeft === 1 ? "Program ends in {n} day — nothing next" : "Program ends in {n} days — nothing next", { n: window.daysLeft }),
+            ? t("Program has run out, nothing programmed next")
+            : t(window.daysLeft === 1 ? "Program ends in {n} day, nothing next" : "Program ends in {n} days, nothing next", { n: window.daysLeft }),
         action: "program",
         urgent: window.daysLeft <= 2,
       });
@@ -167,7 +167,7 @@ export function flagsFor(
   if (missing.length > 0) {
     flags.push({
       key: `no-1rm-${block.id}`,
-      text: t("No 1RM for {lifts} — those rows show no target weight", { lifts: missing.join(", ") }),
+      text: t("No 1RM for {lifts}, so those rows show no target weight", { lifts: missing.join(", ") }),
       action: "program",
     });
   }
@@ -351,8 +351,8 @@ export function trainingFlags(
       key: mean > 0 ? "rpe-over" : "rpe-under",
       text:
         mean > 0
-          ? t("RPE running {d} above plan over two weeks — maxes may be too high", { d: `+${mean}` })
-          : t("RPE running {d} below plan over two weeks — room to push", { d: mean }),
+          ? t("RPE running {d} above plan over two weeks. Maxes may be too high", { d: `+${mean}` })
+          : t("RPE running {d} below plan over two weeks. Room to push", { d: mean }),
       action: "review",
     });
   }

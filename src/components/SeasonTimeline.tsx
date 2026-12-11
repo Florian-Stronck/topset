@@ -110,13 +110,12 @@ export function SeasonTimeline({
           <span className="h-3 w-0.5 bg-accent" />
           {t("Today")}
         </span>
-        <span className="ml-auto text-muted-2">{t("Phase colours come from their names: deload, taper, peak, strength, hypertrophy…")}</span>
       </div>
 
-      <section aria-label={t("Season")} className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <section aria-label={t("Season")} className="overflow-x-auto">
         <div className="min-w-[980px]">
-          <div className="grid border-b border-border bg-surface-2" style={grid}>
-            <span className="px-3.5 py-2 text-[10px] tracking-[0.14em] text-muted-2">{t("ATHLETE")}</span>
+          <div className="grid border-b border-border" style={grid}>
+            <span className="px-2.5 py-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{t("Athlete")}</span>
             {Array.from({ length: SEASON_WEEKS }, (_, w) => {
               const ymd = addDays(thisWeek, w * 7);
               const first = w === 0 || ymd.slice(5, 7) !== addDays(ymd, -7).slice(5, 7);
@@ -133,8 +132,8 @@ export function SeasonTimeline({
           </div>
 
           {lanes.map((lane) => (
-            <div key={lane.athlete.id} className="grid h-11 border-b border-border/60 last:border-b-0" style={grid}>
-              <span className="flex min-w-0 flex-col justify-center px-3.5" style={{ gridColumn: 1, gridRow: 1 }}>
+            <div key={lane.athlete.id} className="grid h-11 border-b border-line" style={grid}>
+              <span className="flex min-w-0 flex-col justify-center px-2.5" style={{ gridColumn: 1, gridRow: 1 }}>
                 <Link href={programHref(lane.athlete.id)} className="truncate text-[12.5px] font-semibold hover:text-accent">
                   {lane.athlete.name}
                 </Link>
@@ -159,7 +158,7 @@ export function SeasonTimeline({
                     href={`/programming?athlete=${lane.athlete.id}&phase=${b.id}`}
                     title={`${b.name} · ${formatDate(b.start)} – ${formatDate(addDays(b.end, -1))}`}
                     style={{ gridColumn: `${col(b.start)} / ${col(b.end)}`, gridRow: 1 }}
-                    className={`mx-px my-2 flex items-center overflow-hidden whitespace-nowrap rounded-md border px-2 text-[11px] font-medium hover:brightness-125 ${KIND_STYLE[kind].className}`}
+                    className={`mx-px my-2 flex items-center overflow-hidden whitespace-nowrap rounded-[4px] border px-2 text-[11px] font-medium hover:brightness-125 ${KIND_STYLE[kind].className}`}
                   >
                     {b.name}
                   </Link>
@@ -171,7 +170,7 @@ export function SeasonTimeline({
                   href={programHref(lane.athlete.id)}
                   title={t("Nothing planned {from} – {to}", { from: formatDate(g.start), to: formatDate(addDays(g.end, -1)) })}
                   style={{ gridColumn: `${col(g.start)} / ${col(g.end)}`, gridRow: 1 }}
-                  className={`mx-px my-2 flex items-center overflow-hidden whitespace-nowrap rounded-md border px-2 text-[11px] font-medium hover:brightness-125 ${GAP}`}
+                  className={`mx-px my-2 flex items-center overflow-hidden whitespace-nowrap rounded-[4px] border px-2 text-[11px] font-medium hover:brightness-125 ${GAP}`}
                 >
                   + {t("Plan")}
                 </Link>

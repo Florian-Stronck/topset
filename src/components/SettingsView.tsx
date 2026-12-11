@@ -63,31 +63,31 @@ export function SettingsView({ coachName }: { coachName: string }) {
   }, []);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] gap-8 px-6 py-7">
-      <nav className="sticky top-7 hidden h-fit w-[190px] shrink-0 lg:block">
-        <h1 className="text-[22px] font-semibold tracking-tight">{t("Settings")}</h1>
-        <ul className="mt-5 space-y-0.5">
+    <div className="w-full px-7 py-[22px]">
+      <header className="flex items-baseline gap-3">
+        <h1 className="text-[20px] font-semibold">{t("Settings")}</h1>
+        <span className="text-[13px] text-muted-2">{saving ? t("Saving…") : t("Changes save by themselves")}</span>
+      </header>
+      <div className="mt-[18px] flex gap-12">
+      <nav className="sticky top-6 hidden h-fit w-[180px] shrink-0 lg:block">
+        <ul>
           {SECTIONS.filter((s) => !("admin" in s) || admin).map((s, i, shown) => (
             <li key={s.id}>
               {s.group !== shown[i - 1]?.group && (
-                <div className={`px-2 text-[10px] tracking-[0.16em] text-muted-2 ${i ? "mt-3.5" : ""} mb-0.5`}>
-                  {t(s.group).toUpperCase()}
-                </div>
+                <div className={`text-[12px] font-semibold ${i ? "mt-3.5" : ""} mb-0.5`}>{t(s.group)}</div>
               )}
               <a
                 href={`#${s.id}`}
-                className="block rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-foreground"
+                className="block py-1 text-[13px] text-muted hover:text-foreground"
               >
                 {t(s.title)}
               </a>
             </li>
           ))}
         </ul>
-        <p className="mt-4 px-2 text-[11px] text-muted-2">{saving ? t("Saving…") : t("Changes save by themselves.")}</p>
       </nav>
 
-      <div className="min-w-0 flex-1 pb-24">
-        <h1 className="text-[22px] font-semibold tracking-tight lg:hidden">{t("Settings")}</h1>
+      <div className="min-w-0 max-w-[760px] flex-1 pb-24">
         <Account name={coachName} settings={settings} update={update} />
         <Units settings={settings} update={update} />
         <Programming settings={settings} update={update} />
@@ -101,6 +101,7 @@ export function SettingsView({ coachName }: { coachName: string }) {
         <SignInSecurity />
         {admin && <Coaches />}
         <Data settings={settings} update={update} />
+      </div>
       </div>
     </div>
   );
@@ -119,7 +120,7 @@ function Account({ name, settings, update }: Props & { name: string }) {
     });
 
   return (
-    <Section id="account" title="Profile" hint="Shown in the sidebar and, if you like, on exports.">
+    <Section id="account" title="Profile">
       <Row label="Name">
         <TextField value={name} onCommit={(v) => save({ name: v })} width={220} />
       </Row>
@@ -145,7 +146,7 @@ function Account({ name, settings, update }: Props & { name: string }) {
           onChange={(v) => update({ startScreen: v as CoachSettings["startScreen"] })}
         />
       </Row>
-      <Row label="Show the tutorial on first start" hint="For a new computer or a fresh install.">
+      <Row label="Show the tutorial on first start">
         <Switch on={settings.showTutorial} onChange={(v) => update({ showTutorial: v })} />
       </Row>
     </Section>
@@ -165,7 +166,7 @@ function Units({ settings, update }: Props) {
           onChange={(v) => update({ defaultUnit: v as CoachSettings["defaultUnit"] })}
         />
       </Row>
-      <Row label="Round kg loads to" hint="Every calculated weight snaps to this step.">
+      <Row label="Round kg loads to">
         <Select
           value={String(settings.roundKg)}
           options={["0.5", "1", "1.25", "2.5", "5"].map((v) => [v, `${v} kg`])}
@@ -179,7 +180,7 @@ function Units({ settings, update }: Props) {
           onChange={(v) => update({ roundLb: Number(v) })}
         />
       </Row>
-      <Row label="Estimated 1RM from" hint="How a logged set becomes an estimated max in Tracking.">
+      <Row label="Estimated 1RM from">
         <Select
           value={settings.e1rmFormula}
           options={[
@@ -199,7 +200,6 @@ function Units({ settings, update }: Props) {
       </Row>
       <Row
         label="RPE chart"
-        hint="% of 1RM for each RPE and rep count. RPE loads come off this; anything off the chart is read along the same curve. An athlete can have their own on their card."
         stacked
         action={<ResetLink onClick={() => update({ rpeTable: DEFAULTS.rpeTable })} />}
       >
@@ -241,13 +241,11 @@ function Programming({ settings, update }: Props) {
       </Row>
       <Row
         label="Carry edits into later weeks"
-        hint="An edit in one week is made in every week after it. Weeks before it keep what was planned, locked weeks keep their own, and rule-driven sets, reps and intensity still follow their rules."
       >
         <Switch on={settings.syncWeeks} onChange={(v) => update({ syncWeeks: v })} />
       </Row>
       <Row
         label="Apply progression rules automatically"
-        hint="Rules rewrite the weeks after their row on every change. Off, later weeks only change when you fill them forward: right-click cells, or Fill later weeks on the week bar."
       >
         <Switch on={settings.autoRules} onChange={(v) => update({ autoRules: v })} />
       </Row>
@@ -260,7 +258,7 @@ function Programming({ settings, update }: Props) {
       <Row label="Weeks in a new phase">
         <NumberField value={settings.phaseWeeks} min={1} max={52} onCommit={(v) => update({ phaseWeeks: v ?? 4 })} width={60} />
       </Row>
-      <Row label="Phase names, in order" hint="The first phase gets the first name, the next the second, and so on." stacked>
+      <Row label="Phase names, in order" stacked>
         <TagList values={settings.phaseNames} onChange={(v) => update({ phaseNames: v })} placeholder={t("Add a phase name")} />
       </Row>
       <Row label="Training days in a new program" stacked>
@@ -278,7 +276,7 @@ function Programming({ settings, update }: Props) {
                       : [...settings.trainingDays, i].sort((a, b) => a - b),
                   })
                 }
-                className={`rounded-md border px-2.5 py-1 text-[12px] ${
+                className={`rounded-[4px] border px-2.5 py-1 text-[12px] ${
                   on ? "border-accent/60 bg-accent-soft text-accent" : "border-border text-muted hover:text-foreground"
                 }`}
               >
@@ -302,7 +300,7 @@ function Programming({ settings, update }: Props) {
       <Row label="Call rest days">
         <TextField value={settings.restName} onCommit={(v) => update({ restName: v || "Rest" })} width={140} />
       </Row>
-      <Row label="Tiers" hint="Rename them, choose which the tier menu offers, and pick their colour on this computer." stacked>
+      <Row label="Tiers" stacked>
         <div className="space-y-1.5">
           {TIERS.map((tier) => (
             <div key={tier} className="flex items-center gap-2">
@@ -327,12 +325,11 @@ function Programming({ settings, update }: Props) {
           ))}
         </div>
       </Row>
-      <Row label="Targets" hint="Suggested in the TARGET column. Squat, Bench and Deadlift are what 1RMs are read from." stacked>
+      <Row label="Targets" stacked>
         <TagList values={settings.targets} onChange={(v) => update({ targets: v })} placeholder={t("Add a target")} />
       </Row>
       <Row
         label="Variations are trained at"
-        hint="Their % of the competition max, for every athlete who has no drop-off of their own. Set an athlete's, and any exercise's, on their roster card."
       >
         <NumberField
           value={settings.variationPercent}
@@ -346,7 +343,6 @@ function Programming({ settings, update }: Props) {
       </Row>
       <Row
         label="Target colours"
-        hint="Rows for a coloured target are tinted and badged with it on the sheet, on this computer."
         stacked
         action={<ResetLink onClick={() => setPref("targetColors", PREF_DEFAULTS.targetColors)} />}
       >
@@ -354,7 +350,6 @@ function Programming({ settings, update }: Props) {
       </Row>
       <Row
         label="Progression presets"
-        hint="The one-click rules in a row's progression menu."
         stacked
         action={<ResetLink onClick={() => update({ progressionPresets: DEFAULTS.progressionPresets })} />}
       >
@@ -374,7 +369,7 @@ function Calendar({ settings, update }: Props) {
           onChange={(v) => update({ weekStart: Number(v) })}
         />
       </Row>
-      <Row label="Programs and phases start on it" hint="Off: they start on exactly the date you pick.">
+      <Row label="Programs and phases start on it">
         <Switch on={settings.snapStart} onChange={(v) => update({ snapStart: v })} />
       </Row>
       <Row label="Date format">
@@ -404,7 +399,6 @@ function Exercises({ settings, update }: Props) {
     <Section id="exercises" title="Exercises">
       <Row
         label="Your exercises"
-        hint="Added to the suggestions. The target decides which 1RM a lift is worked out from; one with a built-in's name replaces it. Aliases are other names you type for it."
         stacked
       >
         <div className="space-y-1.5">
@@ -435,7 +429,7 @@ function Exercises({ settings, update }: Props) {
           </button>
         </div>
       </Row>
-      <Row label="Built-in exercises" hint="Hide the ones you never use from the suggestions." stacked>
+      <Row label="Built-in exercises" stacked>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -493,7 +487,7 @@ function View() {
 
   return (
     <Section id="view" title="Grid and view" local>
-      <Row label="Keep intensity beside reps" hint="Coach notes take the extra width instead.">
+      <Row label="Keep intensity beside reps">
         <Switch on={tight} onChange={(v) => setPref("tightIntensity", v)} />
       </Row>
       <Row label="Row spacing">
@@ -516,10 +510,10 @@ function View() {
           ))}
         </div>
       </Row>
-      <Row label="Hide rest days" hint="A strip of the week's days stays on top; click a rest day there to train on it.">
+      <Row label="Hide rest days">
         <Switch on={hideRest} onChange={(v) => setPref("hideRestDays", v)} />
       </Row>
-      <Row label="Wrap long coach notes" hint="The row grows to show the whole note.">
+      <Row label="Wrap long coach notes">
         <Switch on={wrapNotes} onChange={(v) => setPref("wrapNotes", v)} />
       </Row>
       <Row label="Column widths" hint="Drag the edge of a column's name in the grid to resize it.">
@@ -527,7 +521,7 @@ function View() {
           type="button"
           disabled={Object.keys(columnWidths).length === 0}
           onClick={() => resetPref("columnWidths")}
-          className="rounded-md border border-border px-3 py-1 text-[12px] text-muted hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-border disabled:hover:text-muted"
+          className="rounded-[4px] border border-border px-3 py-1 text-[12px] text-muted hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-border disabled:hover:text-muted"
         >
           {t("Reset column widths")}
         </button>
@@ -579,7 +573,6 @@ function Keyboard() {
       id="keyboard"
       title="Keyboard"
       local
-      hint="Every command in the Ctrl+K palette can take a key, or a two-key chord. Click + and press the keys; Esc cancels. Keys without Ctrl or Alt only work outside the cells."
     >
       <KeybindingsEditor />
       <Row label="Pinned commands" hint="Pin with the ☆ next to any command in the Ctrl+K palette." stacked>
@@ -602,6 +595,29 @@ function Keyboard() {
   );
 }
 
+/** Exports draw the logo at most 44 pt tall; this many pixels is still sharp in print. */
+const LOGO_MAX_PX = 220;
+
+/**
+ * The logo scaled down to what exports can use. It lives in the coach's settings, which are
+ * rewritten whole on every change, so a full-size image there makes every save heavy.
+ */
+async function shrinkLogo(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, LOGO_MAX_PX / bitmap.height, (LOGO_MAX_PX * 4) / bitmap.width);
+    if (scale === 1) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, file.type, 0.9));
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    return file;
+  }
+}
+
 function Exports({ settings, update }: Props) {
   const b = settings.branding;
   const setBrand = (patch: Partial<CoachSettings["branding"]>) => update({ branding: { ...b, ...patch } });
@@ -616,7 +632,8 @@ function Exports({ settings, update }: Props) {
     const file = await pickFile("image/png,image/jpeg");
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) return setLogoError(t("Pick an image under 2 MB."));
-    const res = await fetch("/api/logo", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+    const image = await shrinkLogo(file);
+    const res = await fetch("/api/logo", { method: "POST", headers: { "Content-Type": image.type }, body: image });
     const body = (await res.json()) as { ok: boolean; error?: string };
     if (!body.ok) return setLogoError(t(body.error ?? "Upload failed."));
     setLogoError(null);
@@ -632,7 +649,7 @@ function Exports({ settings, update }: Props) {
 
   return (
     <Section id="exports" title="Exports and print">
-      <Row label="Name on exports" hint="Your name or your team's, on every PDF and print, and on the spreadsheet's start page.">
+      <Row label="Name on exports">
         <TextField value={b.name} onCommit={(v) => setBrand({ name: v })} width={220} placeholder={t("e.g. Iron Coaching")} />
       </Row>
       <Row label="Logo" hint={logoError ?? t("PNG or JPEG, up to 2 MB.")} warn={logoError !== null}>
@@ -651,10 +668,10 @@ function Exports({ settings, update }: Props) {
           )}
         </div>
       </Row>
-      <Row label="Header line" hint="Under your name on PDFs and prints, e.g. contact details.">
+      <Row label="Header line">
         <TextField value={b.header} onCommit={(v) => setBrand({ header: v })} width={300} />
       </Row>
-      <Row label="Footer line" hint="At the bottom of every PDF and printed page, e.g. a disclaimer.">
+      <Row label="Footer line">
         <TextField value={b.footer} onCommit={(v) => setBrand({ footer: v })} width={300} />
       </Row>
       <Row label="Columns in exports" stacked>
@@ -697,7 +714,7 @@ function Exports({ settings, update }: Props) {
       <Row label="Logging boxes per set" hint="On the print sheet: 1 for the weight, 2 for weight and reps, 3 adds RPE. 0 leaves the column blank.">
         <Select value={String(settings.logBoxes)} options={["0", "1", "2", "3", "4"].map((v) => [v, v])} onChange={(v) => update({ logBoxes: Number(v) })} />
       </Row>
-      <Row label="Default export" hint="Shown first in the Export menu.">
+      <Row label="Default export">
         <Select
           value={settings.defaultExport}
           options={[
@@ -726,7 +743,7 @@ function Tracking({ settings, update }: Props) {
   ];
   return (
     <Section id="tracking" title="Tracking and competition">
-      <Row label="Lifts in the total" hint="E.g. bench only, for bench meets.">
+      <Row label="Lifts in the total">
         <div className="flex gap-3">
           {LIFTS.map(([lift, name]) => {
             const on = settings.totalLifts.includes(lift);
@@ -762,7 +779,7 @@ function Tracking({ settings, update }: Props) {
           ))}
         </div>
       </Row>
-      <Row label="Score meets by" hint="Classic GL; a bench-only total uses the bench formula.">
+      <Row label="Score meets by">
         <Select
           value={settings.meetScore}
           options={[
@@ -806,7 +823,7 @@ function ChartTabs({ settings, update }: Props) {
   };
   return (
     <>
-      <Row label="Chart tabs" hint="Your own tabs in Tracking. Add charts to them there, with the + next to the tabs." stacked>
+      <Row label="Chart tabs" stacked>
         {tabs.length === 0 ? (
           <div className="text-[12px] text-muted-2">{t("None yet.")}</div>
         ) : (
@@ -820,7 +837,7 @@ function ChartTabs({ settings, update }: Props) {
                     const name = e.target.value.trim();
                     if (name && name !== tab.name) save(tabs.map((x) => (x.id === tab.id ? { ...x, name } : x)));
                   }}
-                  className="w-48 rounded-lg border border-border bg-surface-2 px-2 py-1 outline-none focus:border-accent"
+                  className="w-48 rounded-[4px] border border-border bg-surface-2 px-2 py-1 outline-none focus:border-accent"
                 />
                 <span className="text-muted-2">{plural(tab.charts.length, "{n} chart", "{n} charts")}</span>
                 <button type="button" onClick={() => move(i, i - 1)} aria-label={t("Move up")} className="ml-auto px-1 text-muted-2 hover:text-foreground">↑</button>
@@ -905,7 +922,6 @@ function AthleteApp({ settings, update }: Props) {
     <Section
       id="athlete-app"
       title="Account and athlete app"
-      hint="Sign in to your Topset server to give athletes their check-in links. You keep working on this computer; your athletes sync in the background. Every coach only ever sees their own athletes, and those other coaches share with them."
     >
       {status && !status.canSignIn ? (
         <Row label="Account" hint="Signing in works in the desktop app.">
@@ -939,7 +955,7 @@ function AthleteApp({ settings, update }: Props) {
               </button>
             </div>
           </Row>
-          <Row label="Athlete app address" hint="Every athlete link starts with it. It's the same site you signed in to.">
+          <Row label="Athlete app address">
             <TextField
               value={settings.athleteAppUrl}
               placeholder="https://topset-yourname.vercel.app"
@@ -1114,7 +1130,6 @@ function SignInSecurity() {
     <Section
       id="sign-in"
       title="Password and sign-in"
-      hint="Your account on the Topset server. Forgot your password? Ask your admin for a reset code, then use “Forgot password?” where you sign in."
     >
       {!status?.signedIn ? (
         <Row label="Account" hint="Sign in under Account and athlete app first.">
@@ -1183,7 +1198,6 @@ function SignInSecurity() {
           </Row>
           <Row
             label="Signed-in computers"
-            hint="Lost a laptop, or signed in somewhere you shouldn't stay? Sign the others out; this one stays signed in."
           >
             <div className="flex items-center gap-2">
               <span className="text-[12px] text-muted">
@@ -1206,7 +1220,7 @@ function SignInSecurity() {
               deleteNote
                 ? t(deleteNote.message)
                 : t(
-                    "Deletes your account on the server and everything in it — athletes, programs, what they logged — and stops their links. Your data on this computer stays. Your username is free to sign up again.",
+                    "Deletes your account on the server and everything in it (athletes, programs, what they logged) and stops their links. Your data on this computer stays. Your username is free to sign up again.",
                   )
             }
             warn={deleteNote?.ok === false}
@@ -1280,7 +1294,7 @@ function Coaches() {
     "rounded border border-border px-2 py-0.5 text-[11px] text-muted hover:border-accent hover:text-accent disabled:opacity-50";
 
   return (
-    <Section id="coaches" title="Coaches" hint="Only you, the admin, see this. You see who has an account, never their athletes.">
+    <Section id="coaches" title="Coaches">
       <Row label="Accounts" stacked hint={error ?? data?.error ?? undefined} warn={Boolean(error ?? data?.error)}>
         <div className="space-y-1.5">
           {data === null && <span className="text-[12px] text-muted">…</span>}
@@ -1342,7 +1356,7 @@ function Coaches() {
                       if (
                         window.confirm(
                           t(
-                            "Delete {name}'s account and everything in it — athletes, programs, what they logged? Their links stop and their username is free again. This can't be undone.",
+                            "Delete {name}'s account and everything in it: athletes, programs, what they logged? Their links stop and their username is free again. This can't be undone.",
                             { name: c.name },
                           ),
                         )
@@ -1360,7 +1374,7 @@ function Coaches() {
                 <p className="mt-1 text-[12px] text-muted">
                   {t("Reset code for {name}:", { name: c.name })}{" "}
                   <code className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-foreground">{reset.code}</code>{" "}
-                  {t("— works once, until {date}. They enter it under “Forgot password?” when signing in.", {
+                  {t("(works once, until {date}). They enter it under “Forgot password?” when signing in.", {
                     date: formatMoment(reset.expiresAt, true),
                   })}
                 </p>
@@ -1433,7 +1447,7 @@ function Data({ settings, update }: Props) {
 
   return (
     <Section id="data" title="Backup and data">
-      <Row label="Automatic backups" hint="Taken when the desktop app opens.">
+      <Row label="Automatic backups">
         <Switch on={b.enabled} onChange={(v) => setBackup({ enabled: v })} />
       </Row>
       <Row label="Every">
@@ -1471,7 +1485,7 @@ function Data({ settings, update }: Props) {
           </button>
         </div>
       </Row>
-      <Row label="Undo reaches back" hint="Steps kept per program while it is open.">
+      <Row label="Undo reaches back">
         <NumberField value={settings.undoLimit} min={10} max={1000} width={70} suffix={t("steps")} onCommit={(v) => update({ undoLimit: v ?? 100 })} />
       </Row>
       <Row label="Reset every setting" hint="Your athletes and programs stay; only settings go back to how Topset ships.">
@@ -1530,13 +1544,13 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="mt-7 scroll-mt-6">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-[11px] tracking-[0.16em] text-muted-2">{t(title).toUpperCase()}</h2>
-        {local && <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted-2">{t("this computer")}</span>}
+    <section id={id} className="mt-[30px] scroll-mt-6 first:mt-0">
+      <div className="mb-1 flex items-baseline gap-2">
+        <h2 className="text-[14px] font-semibold">{t(title)}</h2>
+        {local && <span className="text-[12px] text-muted-2">{t("this computer")}</span>}
+        {hint && <span className="text-[12px] text-muted-2">{t(hint)}</span>}
       </div>
-      {hint && <p className="mt-1 text-[11px] text-muted-2">{t(hint)}</p>}
-      <div className="mt-2 divide-y divide-border rounded-xl border border-border bg-surface">{children}</div>
+      <div className="divide-y divide-line border-b border-line">{children}</div>
     </section>
   );
 }
@@ -1562,16 +1576,16 @@ function Row({
         {t(text)}
         {action}
       </div>
-      {hint && <div className={`mt-0.5 text-[11px] leading-snug ${warn ? "text-accent" : "text-muted-2"}`}>{t(hint)}</div>}
+      {hint && <div className={`mt-0.5 text-[12px] leading-snug ${warn ? "text-warn" : "text-muted-2"}`}>{t(hint)}</div>}
     </div>
   );
   return stacked ? (
-    <div className="px-4 py-3">
+    <div className="py-2.5">
       {head}
       <div className="mt-2">{children}</div>
     </div>
   ) : (
-    <div className="flex items-center gap-4 px-4 py-3">
+    <div className="flex min-h-[38px] items-center gap-3 py-1.5">
       {head}
       {children}
     </div>
@@ -1594,7 +1608,7 @@ function TargetColors({ targets }: { targets: string[] }) {
         return (
           <span
             key={target}
-            className="flex items-center gap-1.5 rounded-md border border-border py-0.5 pl-1 pr-2 text-[12px]"
+            className="flex items-center gap-1.5 rounded-[4px] border border-border py-0.5 pl-1 pr-2 text-[12px]"
           >
             {color ? (
               <input
@@ -1640,8 +1654,7 @@ function ResetLink({ onClick }: { onClick: () => void }) {
   );
 }
 
-const fieldClass =
-  "rounded border border-border bg-background px-2 py-1 text-[12px] outline-none focus:ring-1 focus:ring-accent/60";
+const fieldClass = "field";
 
 function TextField({
   value,
@@ -1758,9 +1771,9 @@ function Switch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-surface-3"}`}
+      className={`relative h-4 w-[30px] shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-surface-3"}`}
     >
-      <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform ${on ? "translate-x-4" : ""}`} />
+      <span className={`absolute top-0.5 left-0.5 size-3 rounded-full transition-transform ${on ? "translate-x-3.5 bg-white" : "bg-muted"}`} />
     </button>
   );
 }
@@ -1818,14 +1831,14 @@ function PresetEditor({ presets, onChange }: { presets: ProgressionPreset[]; onC
   );
   return (
     <div className="space-y-1.5">
-      <div className="flex gap-1.5 text-[10px] tracking-[0.12em] text-muted-2">
-        <span className="w-[170px]">{t("LABEL")}</span>
-        <span className="w-[92px]">{t("FIELD")}</span>
-        <span className="w-[62px]">{t("HOW")}</span>
-        <span className="w-[56px]">{t("BY")}</span>
-        <span className="w-[56px]">{t("EVERY")}</span>
-        <span className="w-[56px]">{t("FROM WK")}</span>
-        <span className="w-[56px]">{t("TO WK")}</span>
+      <div className="flex gap-1.5 text-[12px] text-muted-2">
+        <span className="w-[170px]">{t("Label")}</span>
+        <span className="w-[92px]">{t("Field")}</span>
+        <span className="w-[62px]">{t("How")}</span>
+        <span className="w-[56px]">{t("By")}</span>
+        <span className="w-[56px]">{t("Every")}</span>
+        <span className="w-[56px]">{t("From wk")}</span>
+        <span className="w-[56px]">{t("To wk")}</span>
       </div>
       {presets.map((p, i) => (
         <div key={i} className="flex flex-wrap items-center gap-1.5">

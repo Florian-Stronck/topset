@@ -284,13 +284,13 @@ export function MeetPlanner({
 
   return (
     <main className="min-w-0 flex-1 overflow-auto">
-      <div style={{ maxWidth: SHELL_MAX_WIDTH }} className="mx-auto w-full px-6 py-7">
+      <div style={{ maxWidth: SHELL_MAX_WIDTH }} className="mx-auto w-full px-7 py-[22px]">
         {meet && !phone && (
           <Link href={`/competition?comp=${meet.competitionId}`} className="mb-3 inline-block text-[12px] text-muted hover:text-accent">
             {t("← {name}", { name: meet.name })}
           </Link>
         )}
-        <nav aria-label={t("Meets")} className="flex flex-wrap items-stretch gap-2">
+        <nav aria-label={t("Meets")} className="flex flex-wrap items-baseline gap-x-[22px] gap-y-1 border-b border-line">
           {[...upcoming, ...past].map((m) => {
             const on = m.id === meet?.id;
             const days = daysUntil(m.date, now);
@@ -301,17 +301,17 @@ export function MeetPlanner({
                 key={m.id}
                 href={meetHref(athlete.id, m.id, tab)}
                 aria-current={on ? "page" : undefined}
-                className={`flex min-w-0 max-w-[260px] flex-col rounded-lg border px-3 py-1.5 ${
-                  on ? "border-accent/50 bg-accent-soft" : "border-border bg-surface hover:border-muted-2"
+                className={`-mb-px flex min-w-0 max-w-[300px] items-baseline gap-1.5 border-b-2 py-2 text-[13px] ${
+                  on ? "border-foreground font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
                 }`}
               >
-                <span className="truncate text-[12.5px] font-medium">{m.name}</span>
-                <span className={`truncate text-[11px] ${days >= 0 && days <= 21 ? "text-accent" : "text-muted-2"}`}>
+                <span className="truncate">{m.name}</span>
+                <span className={`truncate text-[11px] font-normal ${days >= 0 && days <= 21 ? "text-accent" : "text-muted-2"}`}>
                   {days >= 0
-                    ? `${formatDate(m.date)} · ${countdown(m.date, now)}`
+                    ? `${formatDate(m.date)}, ${countdown(m.date, now)}`
                     : [formatDate(m.date, true), sum !== null && `${sum} ${unit}`, score !== null && `${score.toFixed(1)} ${scoreName()}`]
                         .filter(Boolean)
-                        .join(" · ")}
+                        .join(", ")}
                 </span>
               </Link>
             );
@@ -321,7 +321,7 @@ export function MeetPlanner({
               data-tour="new-meet"
               type="button"
               onClick={() => setCreating((c) => !c)}
-              className="rounded-lg border border-dashed border-border px-3 py-1.5 text-[12px] text-muted hover:border-accent hover:text-accent"
+              className="py-2 text-[13px] text-muted-2 hover:text-foreground"
             >
               {t("+ New meet")}
             </button>
@@ -343,7 +343,7 @@ export function MeetPlanner({
         {meet ? (
           <>
             <MeetHeader athlete={athlete} meet={meet} today={now} readOnly={readOnly} />
-            <nav role="tablist" aria-label={t("Meet")} className="mt-4 flex gap-1 border-b border-border">
+            <nav role="tablist" aria-label={t("Meet")} className="mt-4 flex gap-[22px] border-b border-line">
               {COMPETITION_TABS.map((v) => {
                 const on = v === tab;
                 return (
@@ -353,7 +353,7 @@ export function MeetPlanner({
                     aria-selected={on}
                     href={meetHref(athlete.id, meet.id, v)}
                     scroll={false}
-                    className={`-mb-px border-b-2 px-3 pb-2 pt-1 text-[13px] ${
+                    className={`-mb-px border-b-2 py-2 text-[13px] ${
                       on ? "border-accent font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
                     }`}
                   >
@@ -363,7 +363,7 @@ export function MeetPlanner({
               })}
             </nav>
 
-            <div className="mt-4 space-y-4">
+            <div className="mt-5 space-y-6">
               {tab === "attempts" && (
                 <div inert={readOnly} className="space-y-4">
                   <AttemptsTab athlete={athlete} meet={meet} meets={meets} training={training} weight={weight} today={now} scoring={scoring} onScoring={onScoring} />
@@ -394,13 +394,13 @@ export function MeetPlanner({
           </>
         ) : (
           !creating && (
-            <div className="mt-6 rounded-xl border border-dashed border-border px-6 py-12 text-center">
+            <div className="mt-6 border-t border-line py-6">
               <div className="text-[13px] text-muted">{t("No meet on the calendar for {name}.", { name: athlete.name })}</div>
               {!readOnly && (
                 <button
                   type="button"
                   onClick={() => setCreating(true)}
-                  className="mt-3 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90"
+                  className="mt-3 btn-pri"
                 >
                   {t("Add one")}
                 </button>
@@ -428,17 +428,13 @@ function MeetHeader({ athlete, meet, today, readOnly }: { athlete: AthleteData; 
   ].filter(Boolean);
 
   return (
-    <header className="mt-5 flex flex-wrap items-end gap-4">
-      <div className="min-w-[260px] flex-1">
-        <div className="text-[12px] text-muted">
-          {athlete.name}
-          {meet.weightClass && ` · ${meet.weightClass}`}
-        </div>
-        <div data-focus="meet-name" inert={readOnly} className="-ml-2 mt-0.5">
+    <header className="mt-5">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <div data-focus="meet-name" inert={readOnly} className="-ml-2">
           <TextInput
             value={meet.name}
             placeholder={t("Meet name")}
-            className="!text-[22px] font-semibold"
+            className="!text-[20px] font-semibold"
             onCommit={(v) =>
               v &&
               startTransition(() => {
@@ -447,28 +443,18 @@ function MeetHeader({ athlete, meet, today, readOnly }: { athlete: AthleteData; 
             }
           />
         </div>
-        <p className="mt-1 text-[12px] text-muted">
-          {facts.join(" · ")}
-          {!readOnly && (
-            <>
-              {" · "}
-              <Link href={meetHref(athlete.id, meet.id, "road")} scroll={false} className="text-muted-2 underline-offset-2 hover:text-accent hover:underline">
-                {t("Edit details")}
-              </Link>
-            </>
-          )}
-        </p>
-      </div>
-      <div className={`flex items-baseline gap-2 ${days >= 0 && days <= 21 ? "text-accent" : "text-muted"}`}>
-        {days > 0 ? (
-          <>
-            <span className="text-[36px] font-semibold leading-none tabular-nums">{days}</span>
-            <span className="text-[13px]">{t(days === 1 ? "day out" : "days out")}</span>
-          </>
-        ) : (
-          <span className="text-[20px] font-semibold">{days === 0 ? t("Meet day") : countdown(meet.date, today)}</span>
+        <span className={days >= 0 && days <= 21 ? "text-accent" : "text-muted-2"}>
+          {days > 0 ? t(days === 1 ? "{n} day out" : "{n} days out", { n: days }) : days === 0 ? t("Meet day") : countdown(meet.date, today)}
+        </span>
+        {!readOnly && (
+          <Link href={meetHref(athlete.id, meet.id, "road")} scroll={false} className="ml-auto text-[12px] text-muted hover:text-foreground">
+            {t("Edit meet")}
+          </Link>
         )}
       </div>
+      <p className="text-[13px] text-muted-2">
+        {[athlete.name, meet.weightClass, ...facts].filter(Boolean).join(", ")}
+      </p>
     </header>
   );
 }
@@ -504,9 +490,9 @@ function NewMeetForm({
   return (
     <div
       onKeyDown={formKeys(create, onCancel, pending)}
-      className="mt-4 rounded-xl border border-border bg-surface-2 p-3"
+      className="mt-4 border-t border-border"
     >
-      <div className="text-[11px] tracking-[0.14em] text-muted-2">{t("NEW MEET")}</div>
+      <div className="text-[12px] text-muted-2">{t("New meet")}</div>
       <div className="mt-2 grid gap-1.5 sm:grid-cols-4">
         <input
           autoFocus
@@ -573,8 +559,8 @@ function DeleteMeet({ meet, onDeleted }: { meet: MeetData; onDeleted: () => void
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-full border border-accent/50 bg-surface px-3 py-1.5">
-      <span className="text-[11px] text-muted">{t("Delete “{name}” and its attempts?", { name: meet.name })}</span>
+    <div className="flex items-center gap-2">
+      <span className="text-[12px] text-muted">{t("Delete “{name}” and its attempts?", { name: meet.name })}</span>
       <button
         type="button"
         disabled={pending}
@@ -583,7 +569,7 @@ function DeleteMeet({ meet, onDeleted }: { meet: MeetData; onDeleted: () => void
           await deleteMeet(meet.id);
           onDeleted();
         }}
-        className="rounded bg-accent px-2 py-0.5 text-[11px] font-medium text-white disabled:opacity-60"
+        className="btn-pri"
       >
         {pending ? t("Deleting…") : t("Delete")}
       </button>

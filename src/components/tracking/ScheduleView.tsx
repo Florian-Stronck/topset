@@ -22,8 +22,8 @@ import type { MoveView } from "@/lib/queries";
 import { ScheduleCalendar, type CalendarSession } from "@/components/tracking/ScheduleCalendar";
 import { useTimeZone } from "@/lib/use-time-zone";
 
-const field = "w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[12px] outline-none placeholder:text-muted-2 focus:border-accent";
-const btn = "rounded-lg px-2.5 py-1.5 text-[12px]";
+const field = "w-full rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[12px] outline-none placeholder:text-muted-2 focus:border-accent";
+const btn = "rounded-[4px] px-2.5 py-1.5 text-[12px]";
 
 const when = (ymd: string) => `${weekdayShort(weekdayOf(ymd))} ${formatDate(ymd)}`;
 
@@ -79,14 +79,13 @@ export function ScheduleView({
     <ScheduleCalendar today={today} sessions={calendar} moves={moves} meetings={meetings} />
     <div className="mt-6 grid gap-6 lg:grid-cols-2">
       <section>
-        <h2 className="text-[11px] font-semibold tracking-[0.14em] text-muted-2">{t("MOVED SESSIONS")}</h2>
-        <p className="mt-1 text-[12px] text-muted">{t("Sessions {name} moved to another day in the athlete app. The plan itself is unchanged.", { name: athlete.name })}</p>
+        <h2 className="text-[14px] font-semibold">{t("Moved sessions")}</h2>
         {shownMoves.length === 0 ? (
-          <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-6 text-center text-[12px] text-muted">{t("Nothing moved.")}</p>
+          <p className="mt-3 rounded-[4px] border border-dashed border-border px-3 py-6 text-center text-[12px] text-muted">{t("Nothing moved.")}</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {shownMoves.map((m) => (
-              <li key={m.id} className={`rounded-lg border px-3 py-2.5 ${fresh.has(m.id) ? "border-accent/50 bg-accent-soft" : "border-border bg-surface"}`}>
+              <li key={m.id} className={`rounded-[4px] border px-3 py-2.5 ${fresh.has(m.id) ? "border-accent/50 bg-accent-soft" : "border-border bg-surface"}`}>
                 <div className="flex items-center gap-2 text-[13px]">
                   {fresh.has(m.id) && <span className="rounded-full bg-accent px-1.5 text-[10px] font-semibold text-white">{t("New")}</span>}
                   <span className="font-medium">{m.label ?? t("Session")}</span>
@@ -122,7 +121,7 @@ export function ScheduleView({
 
       <section>
         <div className="flex items-center justify-between">
-          <h2 className="text-[11px] font-semibold tracking-[0.14em] text-muted-2">{t("MEETINGS")}</h2>
+          <h2 className="text-[14px] font-semibold">{t("Meetings")}</h2>
           {editing === null && (
             <button type="button" onClick={() => setEditing("new")} className={`${btn} bg-accent font-medium text-white hover:opacity-90`}>
               {t("Propose a meeting")}
@@ -145,7 +144,7 @@ export function ScheduleView({
         )}
         {error && <p className="mt-2 text-[12px] text-miss">{error}</p>}
         {upcoming.length === 0 && editing === null ? (
-          <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-6 text-center text-[12px] text-muted">
+          <p className="mt-3 rounded-[4px] border border-dashed border-border px-3 py-6 text-center text-[12px] text-muted">
             {t("No meetings coming up. Propose one, or {name} can ask from the athlete app.", { name: athlete.name })}
           </p>
         ) : (
@@ -217,7 +216,7 @@ function MeetingRow({
             : [t("Waiting for the athlete"), "bg-surface-3 text-muted"];
 
   return (
-    <li className={`rounded-lg border px-3 py-2.5 ${waiting === "coach" && live ? "border-accent/50 bg-accent-soft" : "border-border bg-surface"} ${live ? "" : "opacity-60"}`}>
+    <li className={`rounded-[4px] border px-3 py-2.5 ${waiting === "coach" && live ? "border-accent/50 bg-accent-soft" : "border-border bg-surface"} ${live ? "" : "opacity-60"}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium tabular-nums">
           {when(m.day)} · {timeSpan(m.time, m.minutes)}
@@ -292,7 +291,7 @@ function MeetingForm({
 
   return (
     <form
-      className="mt-3 space-y-2 rounded-lg border border-border bg-surface-2 p-3"
+      className="mt-3 space-y-2 rounded-[4px] border border-border bg-surface-2 p-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSave({ day, time, minutes, place, note, timeZone: zone });

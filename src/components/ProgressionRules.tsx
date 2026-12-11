@@ -141,9 +141,6 @@ export function ProgressionRules({
             <span className="text-[11px] text-muted-2">week 1 → week {weeks}</span>
           </div>
 
-          <p className="mt-1.5 text-[11px] leading-snug text-muted">
-            {t("Rules stack in order, applied to week 1 to rewrite later weeks.")}
-          </p>
 
           {rules.length > 0 && (
             <div className="mt-2 space-y-1.5">

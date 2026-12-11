@@ -325,6 +325,36 @@ export function rampWeights(
   );
 }
 
+type IntensityFields = { intensityType: IntensityType; intensity: number | null; intensityMax: number | null };
+
+const isEffort = (k: IntensityType) => k === "RPE" || k === "RIR";
+const isWeight = (k: IntensityType) => k === "WEIGHT" || k === "RANGE";
+
+/**
+ * A cell edit made to fit the row's kind of intensity. A switch of kind keeps the number
+ * only where it still means the same: RPE and RIR turn into each other, a weight becomes a
+ * range's bottom and back. Anything else starts empty, so 78% never turns into RPE 78 and
+ * RPE 7 never into 7%. And an RPE or RIR is never past 10, whatever wrote it.
+ */
+export function fitIntensity<P extends Partial<IntensityFields>>(current: IntensityFields, patch: P): P {
+  const out: Partial<IntensityFields> = { ...patch };
+  const from = current.intensityType;
+  const to = patch.intensityType ?? from;
+  if (to !== from && patch.intensity === undefined) {
+    const n = current.intensity;
+    out.intensity = n === null ? null : isEffort(from) && isEffort(to) ? 10 - n : isWeight(from) && isWeight(to) ? n : null;
+  }
+  if (to !== from && !isWeight(to) && patch.intensityMax === undefined) out.intensityMax = null;
+  const n = out.intensity === undefined ? current.intensity : out.intensity;
+  if (isEffort(to) && n !== null && (n < 0 || n > 10)) out.intensity = null;
+  return out as P;
+}
+
+/** A weight, or a range of them when the top is set: 100, 100–110. (RANGE is the old name of a weight with a top.) */
+export function weightText(intensity: number, intensityMax: number | null): string {
+  return intensityMax != null && intensityMax !== intensity ? `${intensity}–${intensityMax}` : `${intensity}`;
+}
+
 /** The prescription as written by the coach, independent of the weight it resolves to. */
 export function formatPrescription(cell: CellPrescription, unit: Unit): string {
   const { intensityType: type, intensity, intensityMax } = cell;
@@ -335,9 +365,8 @@ export function formatPrescription(cell: CellPrescription, unit: Unit): string {
     case "PERCENT":
       return `${fmt(intensity)}%`;
     case "WEIGHT":
-      return `${intensity} ${u}`;
     case "RANGE":
-      return `${intensity}–${intensityMax ?? intensity} ${u}`;
+      return `${weightText(intensity, intensityMax)} ${u}`;
     case "BACKOFF":
       return `${t("top")} −${fmt(intensity)}%`;
     case "RIR":
@@ -392,11 +421,7 @@ function resolveBase(
     const w = topSet === null ? null : roundToIncrement((topSet * (100 - intensity)) / 100, unit);
     return { label: w === null ? `${t("top")} −${fmt(intensity)}%` : `${w} ${u}`, weight: w };
   }
-  if (type === "WEIGHT") return { label: `${intensity} ${u}`, weight: intensity };
-  if (type === "RANGE") {
-    const hi = intensityMax ?? intensity;
-    return { label: `${intensity}–${hi} ${u}`, weight: intensity };
-  }
+  if (isWeight(type)) return { label: `${weightText(intensity, intensityMax)} ${u}`, weight: intensity };
   if (type === "PERCENT") {
     const w = oneRM ? roundToIncrement((oneRM * intensity) / 100, unit) : null;
     return { label: w ? `${w} ${u}` : `${fmt(intensity)}%`, weight: w };
@@ -478,7 +503,7 @@ export function parseIntensity(text: string, kind: IntensityType): ParsedIntensi
     [new RegExp(String.raw`^${NUM}\s*rpe$`), "RPE"],
     [new RegExp(String.raw`^rir\s*${NUM}$`), "RIR"],
     [new RegExp(String.raw`^${NUM}\s*rir$`), "RIR"],
-    [new RegExp(String.raw`^${NUM}\s*(?:-|–|—|to)\s*${NUM}\s*(?:kg|lbs?)?$`), "RANGE"],
+    [new RegExp(String.raw`^${NUM}\s*(?:-|–|—|to)\s*${NUM}\s*(?:kg|lbs?)?$`), "WEIGHT"],
     [new RegExp(String.raw`^${NUM}\s*(?:kg|lbs?)$`), "WEIGHT"],
     [new RegExp(String.raw`^${NUM}$`), null],
   ];
@@ -486,8 +511,10 @@ export function parseIntensity(text: string, kind: IntensityType): ParsedIntensi
     const m = form.exec(s);
     if (!m) continue;
     out.intensity = num(m[1]);
+    // A weight's top is the range's, or none; any other kind has none.
+    out.intensityMax = m[2] === undefined ? null : num(m[2]);
     if (type) out.intensityType = type;
-    if (type === "RANGE") out.intensityMax = num(m[2]);
+    else if (kind === "RANGE") out.intensityType = "WEIGHT";
     const is = type ?? kind;
     if ((is === "RPE" || is === "RIR") && out.intensity > 10) return null;
     return out;

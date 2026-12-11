@@ -1,7 +1,7 @@
 "use client";
 
 import { useCoachActions } from "@/components/CoachActions";
-import { useTransition, type ReactNode } from "react";
+import { Fragment, useTransition } from "react";
 import type { AttemptResult, MeetLift } from "@prisma/client";
 import type { TopSet, TrainingFacts } from "@/app/competition/data";
 import { NumberInput } from "@/components/cells";
@@ -39,15 +39,15 @@ const RESULT_CYCLE: Record<AttemptResult, AttemptResult> = {
 };
 
 const RESULT_STYLE: Record<AttemptResult, string> = {
-  PENDING: "border-border text-muted-2 hover:text-foreground",
-  GOOD: "border-[color:var(--ok)]/50 bg-[color:var(--ok)]/10 text-[color:var(--ok)]",
-  MISS: "border-accent/50 bg-accent-soft text-accent",
+  PENDING: "border-border text-muted-2 hover:border-muted-2",
+  GOOD: "border-ok/50 bg-ok/10 text-ok",
+  MISS: "border-miss/50 bg-miss/10 text-miss",
 };
 
 const RESULT_LABEL: Record<AttemptResult, string> = {
-  PENDING: "—",
-  GOOD: "GOOD",
-  MISS: "MISS",
+  PENDING: "Not called yet",
+  GOOD: "Good lift",
+  MISS: "No lift",
 };
 
 /** Keys on a focused result button, for calling attempts without the mouse. */
@@ -58,7 +58,7 @@ const RESULT_KEYS: Record<string, AttemptResult> = {
   Delete: "PENDING",
 };
 
-const NUMBER_LABEL = ["OPENER", "SECOND", "THIRD"];
+const NUMBER_LABEL = ["Opener", "Second", "Third"];
 
 const PLAN_LABEL: Record<ThirdPlan, string> = { safe: "Safe", planned: "Planned", push: "Push" };
 
@@ -140,212 +140,224 @@ export function AttemptsTab({
             ? { text: t("{n} {u} short with every third pushed", { n: Math.round((meet.goal - pushed) * 10) / 10, u: unit }), tone: "text-warn" }
             : { text: t("Needs a 1RM on every lift"), tone: "text-muted-2" };
 
+  const tint: Record<MeetLift, string> = { SQUAT: "bg-[rgba(59,130,246,.06)]", BENCH: "bg-[rgba(62,207,142,.06)]", DEADLIFT: "bg-[rgba(239,83,80,.06)]" };
+  const fact = "text-muted-2";
+
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[13px]">
         {called ? (
-          <Stat
-            label={t("TOTAL")}
-            value={actual === null ? "—" : String(actual)}
-            unit={unit}
-            note={
-              current === null && score(actual) !== null
-                ? `${score(actual)!.toFixed(1)} ${scoreName()}`
+          <span>
+            <span className={fact}>{t("Total")}</span> <b className="font-semibold">{actual === null ? "" : `${actual} ${unit}`}</b>
+            <span className="text-muted">
+              {" "}
+              {current === null && score(actual) !== null
+                ? `${scoreName()} ${score(actual)!.toFixed(1)}`
                 : projected === null
                   ? t("needs a good lift on every totalled lift")
-                  : t("{n} if every attempt left goes", { n: projected })
-            }
-          />
-        ) : (
-          <Stat
-            label={t("PLANNED TOTAL")}
-            value={thirds === null ? "—" : String(thirds)}
-            unit={unit}
-            note={[
-              thirdsScore !== null ? `${thirdsScore.toFixed(1)} ${scoreName()}` : null,
-              thirds !== null && bestTotal !== null ? t("{n} on the best total", { n: signed(thirds - bestTotal) }) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ") || t("needs a third on every lift")}
-            tone={thirds !== null && bestTotal !== null && thirds > bestTotal ? "text-[color:var(--ok)]" : undefined}
-          />
-        )}
-        <Stat
-          label={t("GOAL")}
-          value={
-            <span data-focus="meet-goal" className="-ml-1 inline-block w-28 rounded border border-transparent hover:border-border">
-              <NumberInput value={meet.goal} align="left" placeholder="—" className="!text-[22px] font-semibold" onCommit={(goal) => run(() => updateMeet(meet.id, { goal }))} />
+                  : t("{n} if every attempt left goes", { n: projected })}
             </span>
-          }
-          unit={unit}
-          note={goalNote.text}
-          tone={goalNote.tone}
-        />
-        <Stat
-          label={t("TRAINING SAYS")}
-          value={e1Total === null ? "—" : String(Math.round(e1Total * 2) / 2)}
-          unit={t("{u} e1RM", { u: unit })}
-          note={
-            e1Total === null
-              ? t("Not every lift logged in four weeks")
-              : pastMax.length > 0
-                ? t("{lifts} past the max on file", { lifts: pastMax.map((l) => t(LIFT_LABEL[l])).join(", ") })
-                : t("Nothing past the maxes on file")
-          }
-          tone={pastMax.length > 0 ? "text-[color:var(--ok)]" : undefined}
-        />
-        {upcoming ? (
-          <Stat
-            label={t("BODYWEIGHT")}
-            value={weight.current === null ? "—" : String(weight.current)}
-            unit={weight.limit !== null ? `/ ${weight.limit} ${unit}` : unit}
-            note={
-              weight.current === null
-                ? t("No weigh-ins yet")
-                : weight.projected !== null
-                  ? t("On trend {w} {u} at weigh-in", { w: weight.projected, u: unit })
-                  : weight.limit !== null
-                    ? t(weight.current > weight.limit ? "{n} {u} over the class" : "{n} {u} under the class", { n: Math.round(Math.abs(weight.current - weight.limit) * 10) / 10, u: unit })
-                    : t("7-day average")
-            }
-            tone={weight.limit !== null && (weight.projected ?? weight.current ?? 0) > weight.limit ? "text-warn" : weight.limit !== null ? "text-[color:var(--ok)]" : undefined}
-          />
+          </span>
         ) : (
-          <Stat label={t("WEIGHED IN")} value={meet.bodyweight === null ? "—" : String(meet.bodyweight)} unit={unit} note={meet.weightClass ?? t("no class set")} />
+          <span>
+            <span className={fact}>{t("Planned total")}</span>{" "}
+            {thirds === null ? (
+              <span className="text-muted-2">{t("needs a third on every lift")}</span>
+            ) : (
+              <>
+                <b className="font-semibold">
+                  {thirds} {unit}
+                </b>
+                {bestTotal !== null && <span className={thirds > bestTotal ? "text-ok" : "text-muted"}> {signed(thirds - bestTotal)}</span>}
+                {thirdsScore !== null && (
+                  <span className="text-muted">
+                    , {scoreName()} {thirdsScore.toFixed(1)}
+                  </span>
+                )}
+              </>
+            )}
+          </span>
         )}
-      </div>
+        <span className="flex items-baseline gap-1">
+          <span className={fact}>{t("Goal")}</span>
+          <span data-focus="meet-goal" className="inline-block w-16 rounded-[4px] border border-transparent hover:border-border">
+            <NumberInput value={meet.goal} align="left" placeholder={t("not set")} className="font-semibold" onCommit={(goal) => run(() => updateMeet(meet.id, { goal }))} />
+          </span>
+          {meet.goal !== null && <span className={goalNote.tone}>{goalNote.text}</span>}
+        </span>
+        {e1Total !== null && (
+          <span title={pastMax.length > 0 ? t("{lifts} past the max on file", { lifts: pastMax.map((l) => t(LIFT_LABEL[l])).join(", ") }) : undefined}>
+            <span className={fact}>{t("Training says")}</span>{" "}
+            <b className={`font-semibold ${pastMax.length > 0 ? "text-ok" : ""}`}>
+              {Math.round(e1Total * 2) / 2} {unit}
+            </b>
+          </span>
+        )}
+        {upcoming ? (
+          weight.current !== null && (
+            <span>
+              <span className={fact}>{t("Bodyweight")}</span>{" "}
+              <b className="font-semibold">
+                {weight.current}
+                {weight.limit !== null ? ` / ${weight.limit}` : ""} {unit}
+              </b>
+              <span className={weight.limit !== null && (weight.projected ?? weight.current) > weight.limit ? "text-warn" : "text-muted"}>
+                {weight.projected !== null
+                  ? `, ${t("on trend {w} {u} at weigh-in", { w: weight.projected, u: unit })}`
+                  : weight.limit !== null
+                    ? `, ${t(weight.current > weight.limit ? "{n} {u} over the class" : "{n} {u} under the class", { n: Math.round(Math.abs(weight.current - weight.limit) * 10) / 10, u: unit })}`
+                    : ""}
+              </span>
+            </span>
+          )
+        ) : (
+          <span>
+            <span className={fact}>{t("Weighed in")}</span>{" "}
+            {meet.bodyweight === null ? <span className="text-muted-2">{t("not yet")}</span> : <b className="font-semibold">{meet.bodyweight} {unit}</b>}
+            {meet.weightClass && <span className="text-muted">, {t("class {c}", { c: meet.weightClass })}</span>}
+          </span>
+        )}
+      </p>
 
-      <section aria-labelledby="h-attempts" className="rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
-          <h2 id="h-attempts" className="text-[11px] tracking-[0.16em] text-muted-2">{t("ATTEMPTS")}</h2>
-          <span className="text-[11px] text-muted-2">· {t("% of the 1RM · % of the training e1RM · G good, M miss on a focused result")}</span>
+      <section aria-labelledby="h-attempts" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="h-attempts" className="text-[14px] font-semibold">
+            {t("Attempts")}
+          </h2>
           <span className="flex-1" />
           {hasMaxes && (
-            <>
-              <span className="text-[12px] text-muted">{t("Every third")}</span>
-              <div role="group" aria-label={t("Plan every third")} className="inline-flex overflow-hidden rounded-full border border-border text-[12px]">
-                {THIRD_PLANS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    aria-pressed={p === plan}
-                    onClick={() => run(() => setThirds(meet.id, p))}
-                    className={`px-3 py-1 ${p === plan ? "bg-accent-soft font-medium text-accent" : "text-muted hover:text-foreground"}`}
-                  >
-                    {t(PLAN_LABEL[p])}
-                  </button>
-                ))}
-              </div>
-            </>
+            <div role="group" aria-label={t("Plan every third")} className="seg">
+              {THIRD_PLANS.map((p) => (
+                <button key={p} type="button" aria-pressed={p === plan} onClick={() => run(() => setThirds(meet.id, p))}>
+                  {t(PLAN_LABEL[p])}
+                </button>
+              ))}
+            </div>
           )}
-          <button
-            type="button"
-            onClick={() => run(() => planFromMaxes(meet.id))}
-            title={t("Fill the blank attempts from the athlete's 1RMs")}
-            className="rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted hover:border-accent hover:text-accent"
-          >
+          <button type="button" onClick={() => run(() => planFromMaxes(meet.id))} title={t("Fill the blank attempts from the athlete's 1RMs")} className="btn">
             {t("Plan from 1RMs")}
           </button>
         </div>
 
-        <div className="overflow-x-auto px-4 pb-4 pt-3">
-          <div className="min-w-[760px] space-y-2.5">
-            {MEET_LIFTS.map((lift) => {
-              const oneRM = maxFor(lift, athlete);
-              const e1rm = training?.e1rm[lift] ?? null;
-              const last = lastMeet ? lastMeet.attempts.filter((a) => a.lift === lift && a.result !== "PENDING") : [];
-              const top = platformBest(lift);
-              return (
-                <div key={lift} className="grid grid-cols-[180px_repeat(3,minmax(0,1fr))] gap-2.5">
-                  <div className="flex flex-col gap-1 py-1">
-                    <span className="text-[14px] font-semibold">{t(LIFT_LABEL[lift])}</span>
-                    <span className="text-[12px] text-muted">
-                      {oneRM === null ? t("no 1RM on file") : `1RM ${oneRM}`}
-                      {e1rm !== null && (
-                        <>
-                          {" · e1RM "}
-                          <span className={oneRM !== null && e1rm > oneRM ? "font-medium text-[color:var(--ok)]" : "text-foreground"}>{Math.round(e1rm * 2) / 2}</span>
-                        </>
-                      )}
-                    </span>
-                    {training && <Spark values={training.weekly[lift]} max={oneRM} color={LIFT_COLOR[SPARK_KEY[lift]]} label={t("{lift} e1RM, last 8 weeks", { lift: t(LIFT_LABEL[lift]) })} />}
-                    {lastMeet && last.length > 0 && (
-                      <span className="text-[11px] text-muted-2">
-                        {t("Last meet {best} · {made}/{called}", {
-                          best: best(lastMeet.attempts, lift) ?? "—",
-                          made: last.filter((a) => a.result === "GOOD").length,
-                          called: last.length,
-                        })}
+        <div className="overflow-x-auto">
+          <table className="sheet min-w-[980px]" title={t("% of the 1RM. G good, M miss on a focused result")}>
+            <thead>
+              <tr>
+                <th>{t("Lift")}</th>
+                <th className="num">1RM</th>
+                <th className="num">e1RM</th>
+                <th className="num">{t("Last meet")}</th>
+                {[1, 2, 3].map((n) => (
+                  <Fragment key={n}>
+                    <th className="num border-l border-line">{t(NUMBER_LABEL[n - 1])}</th>
+                    <th className="num">%</th>
+                    <th className="w-8" aria-label={t("Result")} />
+                  </Fragment>
+                ))}
+                <th className="border-l border-line">{t("Third options")}</th>
+                <th className="num">{t("vs best")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {MEET_LIFTS.map((lift) => {
+                const oneRM = maxFor(lift, athlete);
+                const e1rm = training?.e1rm[lift] ?? null;
+                const last = lastMeet ? lastMeet.attempts.filter((a) => a.lift === lift && a.result !== "PENDING") : [];
+                const top = platformBest(lift);
+                const third = weightOf(attempts, lift, 3);
+                const opener = training?.heaviest[lift] ?? null;
+                return (
+                  <tr key={lift} className={tint[lift]}>
+                    <td className="font-semibold">{t(LIFT_LABEL[lift])}</td>
+                    <td className="num text-muted">{oneRM ?? ""}</td>
+                    <td className="num">
+                      <span className="inline-flex items-center gap-2">
+                        {training && <Spark values={training.weekly[lift]} max={oneRM} color={LIFT_COLOR[SPARK_KEY[lift]]} label={t("{lift} e1RM, last 8 weeks", { lift: t(LIFT_LABEL[lift]) })} />}
+                        {e1rm !== null && <span className={oneRM !== null && e1rm > oneRM ? "text-ok" : ""}>{Math.round(e1rm * 2) / 2}</span>}
                       </span>
-                    )}
-                  </div>
-                  {[1, 2, 3].map((number) => {
-                    const w = weightOf(attempts, lift, number);
-                    const opener = training?.heaviest[lift] ?? null;
-                    const note =
-                      number === 1
-                        ? opener && t("Heaviest lately: {set} · {date}", { set: setText(opener), date: formatDate(opener.ymd) })
-                        : top !== null && w !== null
-                          ? w > top
-                            ? t("{n} on the platform best", { n: signed(w - top) })
-                            : w === top
-                              ? t("Ties the platform best")
-                              : t("Platform best {n}", { n: top })
-                          : null;
-                    return (
-                      <AttemptCell
-                        key={number}
-                        meet={meet}
-                        lift={lift}
-                        number={number}
-                        oneRM={oneRM}
-                        e1rm={e1rm}
-                        athlete={athlete}
-                        current={current?.lift === lift && current.number === number}
-                        note={note}
-                      />
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
+                    </td>
+                    <td
+                      className="num text-muted"
+                      title={lastMeet && last.length > 0 ? t("{made} of {called} made", { made: last.filter((a) => a.result === "GOOD").length, called: last.length }) : undefined}
+                    >
+                      {lastMeet && last.length > 0 ? (best(lastMeet.attempts, lift) ?? "") : ""}
+                    </td>
+                    {[1, 2, 3].map((number) => {
+                      const w = weightOf(attempts, lift, number);
+                      const note =
+                        number === 1
+                          ? opener && t("Heaviest lately: {set}, {date}", { set: setText(opener), date: formatDate(opener.ymd) })
+                          : top !== null && w !== null
+                            ? w > top
+                              ? t("{n} on the platform best", { n: signed(w - top) })
+                              : w === top
+                                ? t("Ties the platform best")
+                                : t("Platform best {n}", { n: top })
+                            : null;
+                      return (
+                        <AttemptCell
+                          key={number}
+                          meet={meet}
+                          lift={lift}
+                          number={number}
+                          oneRM={oneRM}
+                          e1rm={e1rm}
+                          athlete={athlete}
+                          current={current?.lift === lift && current.number === number}
+                          note={note}
+                        />
+                      );
+                    })}
+                    <td className="border-l border-line">
+                      <ThirdOptions meet={meet} lift={lift} oneRM={oneRM} athlete={athlete} />
+                    </td>
+                    <td className={`num ${top !== null && third !== null && third > top ? "text-ok" : "text-muted"}`}>
+                      {top !== null && third !== null ? signed(third - top) : ""}
+                    </td>
+                  </tr>
+                );
+              })}
+              <tr>
+                <td className="font-semibold">{t("Total")}</td>
+                <td className="num text-muted">{totalOf((l) => maxFor(l, athlete)) ?? ""}</td>
+                <td className="num">{e1Total !== null ? Math.round(e1Total * 2) / 2 : ""}</td>
+                <td className="num text-muted">{lastMeet ? (total(lastMeet.attempts) ?? "") : ""}</td>
+                {[1, 2, 3].map((n) => (
+                  <Fragment key={n}>
+                    <td className={`num border-l border-line ${n === 3 ? "font-semibold" : ""}`}>{totalOf((l) => weightOf(attempts, l, n)) ?? ""}</td>
+                    <td />
+                    <td />
+                  </Fragment>
+                ))}
+                <td className="border-l border-line" />
+                <td className={`num ${thirds !== null && bestTotal !== null && thirds > bestTotal ? "text-ok" : "text-muted"}`}>
+                  {thirds !== null && bestTotal !== null ? signed(thirds - bestTotal) : ""}
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         {actual !== null && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
-            <div className="text-[12px] text-muted">
-              {totalLifts().map((lift) => `${t(LIFT_LABEL[lift])} ${best(attempts, lift)}`).join(" · ")} {unit}
-            </div>
-            <button
-              type="button"
-              onClick={() => run(() => applyResultsAsMaxes(meet.id))}
-              className="ml-auto rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90"
-            >
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[12px] text-muted">
+              {totalLifts()
+                .map((lift) => `${t(LIFT_LABEL[lift])} ${best(attempts, lift)}`)
+                .join(", ")}{" "}
+              {unit}
+            </span>
+            <button type="button" onClick={() => run(() => applyResultsAsMaxes(meet.id))} className="btn-pri ml-auto">
               {t("Save results as the new 1RMs")}
             </button>
           </div>
         )}
       </section>
 
-      <div className="flex flex-wrap items-stretch gap-4">
-        <Scenarios athlete={athlete} meet={meet} score={score} scoring={scoring} onScoring={onScoring} bodyweight={bodyweight} />
+      <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-2">
+        <Scenarios athlete={athlete} meet={meet} score={score} scoring={scoring} onScoring={onScoring} bodyweight={bodyweight} bestTotal={bestTotal} />
         {upcoming && training && <OpenerCheck attempts={attempts} training={training} unit={unit} />}
       </div>
     </>
-  );
-}
-
-function Stat({ label, value, unit, note, tone }: { label: string; value: ReactNode; unit?: string; note: string; tone?: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3">
-      <div className="text-[10px] tracking-[0.16em] text-muted-2">{label}</div>
-      <div className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="text-[22px] font-semibold tabular-nums">{value}</span>
-        {unit && <span className="text-[12px] text-muted-2">{unit}</span>}
-      </div>
-      <div className={`text-[11.5px] ${tone ?? "text-muted-2"}`}>{note}</div>
-    </div>
   );
 }
 
@@ -359,13 +371,13 @@ function Spark({ values, max, color, label }: { values: (number | null)[]; max: 
   const x = (i: number) => (i / (values.length - 1)) * 160;
   const y = (v: number) => 30 - ((v - lo) / (hi - lo)) * 26;
   return (
-    <svg viewBox="0 0 160 32" preserveAspectRatio="none" className="h-8 w-full" role="img" aria-label={label}>
+    <svg viewBox="0 0 160 32" preserveAspectRatio="none" className="h-4 w-[56px]" role="img" aria-label={label}>
       {max !== null && <line x1={0} x2={160} y1={y(max)} y2={y(max)} stroke="var(--muted-2)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
       <polyline
         points={points.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}
         fill="none"
         stroke={color}
-        strokeWidth={2}
+        strokeWidth={1.5}
         strokeLinejoin="round"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
@@ -401,7 +413,6 @@ function AttemptCell({
   const hint = suggestion(meet.attempts, lift, number, oneRM, athlete.unit);
   const of1RM = pct(attempt.weight, oneRM);
   const ofE1 = pct(attempt.weight, e1rm);
-  const choices = number === 3 && attempt.result === "PENDING" ? THIRD_PLANS.map((p) => ({ plan: p, weight: thirdFor(p, oneRM, athlete.unit) })) : [];
 
   const save = (patch: { weight?: number | null; result?: AttemptResult }) =>
     startTransition(() => {
@@ -409,29 +420,21 @@ function AttemptCell({
     });
 
   return (
-    <div className={`flex flex-col gap-1 rounded-lg border bg-surface-2 p-1.5 ${current ? "border-accent/60 ring-2 ring-accent/30" : "border-border"}`}>
-      <div className="flex items-baseline gap-2 px-1 pt-0.5">
-        <span className="text-[10px] tracking-[0.14em] text-muted-2">{t(NUMBER_LABEL[number - 1])}</span>
-        <span
-          className={`ml-auto text-[11px] tabular-nums ${of1RM !== null && of1RM > 100 ? "text-[color:var(--ok)]" : "text-muted-2"}`}
-          title={t("% of the 1RM · % of the training e1RM")}
-        >
-          {of1RM === null ? "" : ofE1 === null ? `${of1RM}%` : `${of1RM}% · ${ofE1}%`}
-        </span>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <div className="min-w-0 flex-1">
-          <NumberInput
-            value={attempt.weight}
-            align="left"
-            placeholder={hint === null ? "—" : String(hint)}
-            className="!text-[18px] font-semibold"
-            onCommit={(weight) => save({ weight })}
-          />
-        </div>
+    <>
+      <td title={note ?? undefined} className={`w-[84px] border-l border-line !px-1 ${current ? "shadow-[inset_0_0_0_1px_var(--accent)]" : ""}`}>
+        <NumberInput value={attempt.weight} align="right" placeholder={hint === null ? "" : String(hint)} className="font-semibold" onCommit={(weight) => save({ weight })} />
+      </td>
+      <td
+        className={`num w-[52px] text-[12px] ${of1RM !== null && of1RM > 100 ? "text-ok" : "text-muted-2"}`}
+        title={ofE1 !== null ? t("{n}% of the training e1RM", { n: ofE1 }) : undefined}
+      >
+        {of1RM ?? ""}
+      </td>
+      <td className="w-8 !px-1">
         <button
           type="button"
           title={t("Pending → good → miss")}
+          aria-label={t(RESULT_LABEL[attempt.result])}
           onClick={() => save({ result: RESULT_CYCLE[attempt.result] })}
           onKeyDown={(e) => {
             const result = RESULT_KEYS[e.key];
@@ -439,37 +442,49 @@ function AttemptCell({
             e.preventDefault();
             save({ result });
           }}
-          className={`h-7 min-w-[60px] rounded border px-2 text-[11px] tracking-wider ${RESULT_STYLE[attempt.result]}`}
+          className={`grid size-[22px] place-items-center rounded-[4px] border text-[12px] font-semibold ${RESULT_STYLE[attempt.result]}`}
         >
-          {RESULT_LABEL[attempt.result]}
+          {attempt.result === "GOOD" ? "✓" : attempt.result === "MISS" ? "✕" : ""}
         </button>
-      </div>
-      {choices.some((c) => c.weight !== null) && (
-        <div role="group" aria-label={t("Third attempt")} className="flex gap-1">
-          {choices.map(({ plan, weight }) =>
-            weight === null ? null : (
-              <button
-                key={plan}
-                type="button"
-                aria-pressed={weight === attempt.weight}
-                title={t(PLAN_LABEL[plan])}
-                onClick={() => save({ weight })}
-                className={`flex-1 rounded border py-0.5 text-[11px] tabular-nums ${
-                  weight === attempt.weight ? "border-accent/60 bg-accent-soft text-accent" : "border-border text-muted hover:text-foreground"
-                }`}
-              >
-                {weight}
-              </button>
-            ),
-          )}
-        </div>
-      )}
-      {note && <div className="px-1 text-[11px] leading-snug text-muted-2">{note}</div>}
-    </div>
+      </td>
+    </>
   );
 }
 
-/** What the total comes to depending on how far the athlete gets, against the goal. */
+/** The third worked out three ways from the 1RM; one click takes it. Gone once the third is called. */
+function ThirdOptions({ meet, lift, oneRM, athlete }: { meet: MeetData; lift: MeetLift; oneRM: number | null; athlete: AthleteData }) {
+  const { updateAttempt } = useCoachActions();
+  const [, startTransition] = useTransition();
+  const attempt = meet.attempts.find((a) => a.lift === lift && a.number === 3);
+  if (attempt && attempt.result !== "PENDING") return null;
+  const choices = THIRD_PLANS.map((p) => ({ plan: p, weight: thirdFor(p, oneRM, athlete.unit) })).filter((c) => c.weight !== null);
+  if (choices.length === 0) return null;
+  return (
+    <span role="group" aria-label={t("Third attempt")} className="flex gap-1">
+      {choices.map(({ plan, weight }) => {
+        const on = weight === (attempt?.weight ?? null);
+        return (
+          <button
+            key={plan}
+            type="button"
+            aria-pressed={on}
+            title={t(PLAN_LABEL[plan])}
+            onClick={() =>
+              startTransition(() => {
+                void updateAttempt(meet.id, lift, 3, { weight });
+              })
+            }
+            className={`rounded-[4px] border px-1.5 text-[12px] tabular-nums ${on ? "border-foreground text-foreground underline underline-offset-2" : "border-border text-muted hover:text-foreground"}`}
+          >
+            {weight}
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
+/** What the total comes to depending on how far the athlete gets, against the goal and the best. */
 function Scenarios({
   athlete,
   meet,
@@ -477,6 +492,7 @@ function Scenarios({
   scoring,
   onScoring,
   bodyweight,
+  bestTotal,
 }: {
   athlete: AthleteData;
   meet: MeetData;
@@ -484,6 +500,7 @@ function Scenarios({
   scoring: "dots" | "gl";
   onScoring: (kind: "dots" | "gl") => void;
   bodyweight: number | null;
+  bestTotal: number | null;
 }) {
   const unit = athlete.unit === "LB" ? "lb" : "kg";
   const at = (n: number) => totalOf((l) => weightOf(meet.attempts, l, n));
@@ -495,16 +512,17 @@ function Scenarios({
     { label: t("Every third safe"), total: plan("safe"), main: false },
     { label: t("Every third pushed"), total: plan("push"), main: false },
   ].filter((r): r is { label: string; total: number; main: boolean } => r.total !== null);
-  const top = Math.max(meet.goal ?? 0, ...rows.map((r) => r.total));
   const scored = score(1) !== null;
 
   return (
-    <section aria-labelledby="h-totals" className="min-w-0 flex-[1.4_1_420px] rounded-xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="h-totals" className="text-[13px] font-semibold">{t("Total if…")}</h2>
-        <span className="text-[11px] text-muted-2">
+    <section aria-labelledby="h-totals" className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="h-totals" className="text-[14px] font-semibold">
+          {t("If it goes like this")}
+        </h2>
+        <span className="text-[12px] text-muted-2">
           {scored
-            ? t("{score} at {w} {u}", { score: scoreName(), w: bodyweight ?? "—", u: unit })
+            ? t("{score} at {w} {u}", { score: scoreName(), w: bodyweight ?? "", u: unit })
             : !athlete.sex
               ? t("set the division on the athlete's card")
               : t("needs a bodyweight")}
@@ -513,36 +531,33 @@ function Scenarios({
         <ScoreToggle scoring={scoring} onScoring={onScoring} />
       </div>
       {rows.length === 0 ? (
-        <p className="mt-3 text-[12px] text-muted-2">{t("Fill in the attempts to see what they add up to.")}</p>
+        <p className="border-t border-border pt-2 text-[12px] text-muted-2">{t("Fill in the attempts to see what they add up to.")}</p>
       ) : (
-        <div className="mt-2.5 space-y-1">
-          {rows.map((r) => {
-            const s = score(r.total);
-            return (
-              <div
-                key={r.label}
-                className={`grid grid-cols-[140px_minmax(0,1fr)_64px_56px] items-center gap-3 rounded-lg px-2 py-1.5 text-[12.5px] ${r.main ? "bg-surface-2" : ""}`}
-              >
-                <span className={r.main ? "font-medium" : "text-muted"}>{r.label}</span>
-                <span className="relative h-2 rounded bg-surface-2">
-                  <span
-                    className={`absolute inset-y-0 left-0 rounded ${r.main ? "bg-accent" : "bg-muted-2/60"}`}
-                    style={{ width: `${(r.total / top) * 100}%` }}
-                  />
-                  {meet.goal !== null && <span className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${(meet.goal / top) * 100}%` }} />}
-                </span>
-                <span className="text-right font-semibold tabular-nums">{r.total}</span>
-                <span className="text-right tabular-nums text-muted">{s === null ? "" : s.toFixed(1)}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {meet.goal !== null && rows.length > 0 && (
-        <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-2">
-          <span className="inline-block h-3 w-0.5 bg-foreground" />
-          {t("Goal {n} {u}", { n: meet.goal, u: unit })}
-        </div>
+        <table className="sheet">
+          <thead>
+            <tr>
+              <th>{t("Scenario")}</th>
+              <th className="num">{t("Total")}</th>
+              <th className="num">{scoreName()}</th>
+              {meet.goal !== null && <th className="num">{t("vs goal")}</th>}
+              {bestTotal !== null && <th className="num">{t("vs best")}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const sc = score(r.total);
+              return (
+                <tr key={r.label} className={r.main ? "bg-accent/[0.08]" : ""}>
+                  <td className={r.main ? "font-medium" : "text-muted"}>{r.label}</td>
+                  <td className="num font-semibold">{r.total}</td>
+                  <td className="num text-muted">{sc === null ? "" : sc.toFixed(1)}</td>
+                  {meet.goal !== null && <td className={`num ${r.total >= meet.goal ? "text-ok" : "text-muted"}`}>{signed(r.total - meet.goal)}</td>}
+                  {bestTotal !== null && <td className={`num ${r.total > bestTotal ? "text-ok" : "text-muted"}`}>{signed(r.total - bestTotal)}</td>}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
     </section>
   );
@@ -556,43 +571,44 @@ function OpenerCheck({ attempts, training, unit }: { attempts: AttemptData[]; tr
     const top = training.heaviest[lift];
     const e1rm = training.e1rm[lift];
     const ok = (top !== null && top.weight >= opener) || (e1rm !== null && opener <= e1rm * OPENER_SHARE);
-    const share = pct(opener, e1rm);
-    return [
-      {
-        lift,
-        opener,
-        ok,
-        text: [
-          top ? t("{set} on {date}", { set: setText(top), date: formatDate(top.ymd) }) : t("Nothing logged in six weeks"),
-          share !== null ? t("opener at {p}% of the e1RM", { p: share }) : null,
-        ]
-          .filter(Boolean)
-          .join(" · "),
-      },
-    ];
+    return [{ lift, opener, ok, top, share: pct(opener, e1rm) }];
   });
 
   return (
-    <section aria-labelledby="h-openers" className="min-w-0 flex-[1_1_320px] rounded-xl border border-border bg-surface p-4">
-      <h2 id="h-openers" className="text-[13px] font-semibold">{t("Opener check")}</h2>
-      <p className="mt-0.5 text-[11px] text-muted-2">{t("The heaviest set of the last six weeks against each opener")}</p>
+    <section aria-labelledby="h-openers" className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <h2 id="h-openers" className="text-[14px] font-semibold">
+          {t("Opener check")}
+        </h2>
+        <span className="text-[12px] text-muted-2">{t("The heaviest set of the last six weeks against each opener")}</span>
+      </div>
       {lines.length === 0 ? (
-        <p className="mt-3 text-[12px] text-muted-2">{t("No openers yet.")}</p>
+        <p className="border-t border-border pt-2 text-[12px] text-muted-2">{t("No openers yet.")}</p>
       ) : (
-        <ul className="mt-3 space-y-2.5">
-          {lines.map((l) => (
-            <li key={l.lift} className="flex gap-2.5 text-[12.5px] leading-snug">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${l.ok ? "bg-[color:var(--ok)]" : "bg-warn"}`} />
-              <span>
-                <span className="font-semibold">
-                  {t(LIFT_LABEL[l.lift])} {l.opener} {unit}
-                </span>{" "}
-                <span className="text-muted">{l.text}</span>
-                {!l.ok && <span className="block text-[11.5px] text-warn">{t("Nothing in training proves it yet.")}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <table className="sheet">
+          <thead>
+            <tr>
+              <th>{t("Lift")}</th>
+              <th className="num">{t("Opener")}</th>
+              <th>{t("Heaviest lately")}</th>
+              <th className="num">% e1RM</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <tr key={l.lift}>
+                <td>{t(LIFT_LABEL[l.lift])}</td>
+                <td className="num font-semibold">
+                  {l.opener} {unit}
+                </td>
+                <td className="text-muted">{l.top ? `${setText(l.top)}, ${formatDate(l.top.ymd)}` : ""}</td>
+                <td className="num text-muted">{l.share ?? ""}</td>
+                <td className={l.ok ? "text-ok" : "text-warn"}>{l.ok ? t("proven") : t("not proven yet")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );

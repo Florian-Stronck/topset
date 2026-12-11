@@ -6,10 +6,26 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || !process.env.TOPSET_CLOUD_FILE) return;
-  const { finalSync, startSync } = await import("@/lib/sync");
-  void startSync().finally(() => process.send?.("synced"));
+  const { finalSync, startSync, syncLight } = await import("@/lib/sync");
+  const { checkDatabase } = await import("@/lib/backup");
+  void startSync().finally(() => {
+    process.send?.("synced");
+    checkDatabase("after the first sync");
+  });
+  setInterval(() => checkDatabase("hourly check"), 60 * 60 * 1000).unref();
+  // The sync light for the tray, sent when it changes.
+  let last = "";
+  setInterval(() => {
+    const l = syncLight();
+    const status = !l.enabled ? "off" : l.error ? `error:${l.error}` : l.pending ? "saving" : "saved";
+    if (status !== last) process.send?.({ status: (last = status) });
+  }, 1000).unref();
   // The window is closing: the shell keeps this process alive until the last edits are up.
   process.on("message", (m) => {
-    if (m === "quit") void finalSync().finally(() => process.send?.("quit-ready"));
+    if (m === "quit")
+      void finalSync().finally(() => {
+        checkDatabase("closing");
+        process.send?.("quit-ready");
+      });
   });
 }

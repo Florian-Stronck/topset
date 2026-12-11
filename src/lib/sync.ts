@@ -902,6 +902,7 @@ async function fetchClips(config: CloudConfig): Promise<void> {
   if (st.busy || Date.now() - st.last < CLIPS_EVERY_MS) return;
   st.busy = true;
   st.last = Date.now();
+  const saved: string[] = [];
   try {
     const db = local();
     const since = new Date(Date.now() - CLIP_MAX_AGE_DAYS * 86_400_000).toISOString();
@@ -922,40 +923,56 @@ async function fetchClips(config: CloudConfig): Promise<void> {
       token: config.token,
       body: { ids: waiting.slice(0, 20).map((v) => v.id) },
     });
-    for (const v of waiting.slice(0, 20)) {
-      const url = urls[v.id];
-      if (!url) continue;
-      const res = await fetch(url, { cache: "no-store" });
-      if (res.status === 404) {
-        ledger[v.id] = null;
+    try {
+      for (const v of waiting.slice(0, 20)) {
+        const url = urls[v.id];
+        if (!url) continue;
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.status === 404) {
+          ledger[v.id] = null;
+          writeLedger(ledger);
+          continue;
+        }
+        if (!res.ok || !res.body) break;
+        const set = typeof v.setIndex === "number" || typeof v.setIndex === "bigint" ? Number(v.setIndex) : null;
+        const name = clipFileName(String(v.day), String(v.exercise ?? ""), String(v.name), String(v.contentType), set);
+        const file = newVideoPath(String(v.rowId), name);
+        if (!file) {
+          ledger[v.id] = null;
+          writeLedger(ledger);
+          continue;
+        }
+        const partial = `${file}.part`;
+        try {
+          await pipeline(Readable.fromWeb(res.body as unknown as WebReadableStream), fs.createWriteStream(partial));
+          fs.renameSync(partial, file);
+        } catch {
+          fs.rmSync(partial, { force: true });
+          break;
+        }
+        ledger[v.id] = path.basename(file);
         writeLedger(ledger);
-        continue;
+        saved.push(String(v.id));
       }
-      if (!res.ok || !res.body) break;
-      const set = typeof v.setIndex === "number" || typeof v.setIndex === "bigint" ? Number(v.setIndex) : null;
-      const name = clipFileName(String(v.day), String(v.exercise ?? ""), String(v.name), String(v.contentType), set);
-      const file = newVideoPath(String(v.rowId), name);
-      if (!file) {
-        ledger[v.id] = null;
-        writeLedger(ledger);
-        continue;
-      }
-      const partial = `${file}.part`;
-      try {
-        await pipeline(Readable.fromWeb(res.body as unknown as WebReadableStream), fs.createWriteStream(partial));
-        fs.renameSync(partial, file);
-      } catch {
-        fs.rmSync(partial, { force: true });
-        break;
-      }
-      ledger[v.id] = path.basename(file);
-      writeLedger(ledger);
+    } finally {
+      await reportDownloaded(config, saved);
     }
   } catch (error) {
     console.warn("[topset] couldn't download athlete videos:", error instanceof Error ? error.message : error);
   } finally {
     st.busy = false;
   }
+}
+
+/**
+ * Tells the server these files are safe on this computer, so storage can let them go 30
+ * days on. Best effort: a file never reported still goes after the bucket's 90 days.
+ */
+async function reportDownloaded(config: CloudConfig, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await api(config.server, "videos", { method: "POST", token: config.token, body: { downloaded: ids } }).catch((error) =>
+    console.warn("[topset] couldn't report downloaded files:", error instanceof Error ? error.message : error),
+  );
 }
 
 const photoState = globalThis as unknown as { __topsetPhotos?: { busy: boolean; last: number } };
@@ -969,6 +986,7 @@ async function fetchPhotos(config: CloudConfig): Promise<void> {
   if (st.busy || Date.now() - st.last < CLIPS_EVERY_MS) return;
   st.busy = true;
   st.last = Date.now();
+  const saved: string[] = [];
   try {
     const since = new Date(Date.now() - CLIP_MAX_AGE_DAYS * 86_400_000).toISOString();
     const waiting = (
@@ -986,17 +1004,22 @@ async function fetchPhotos(config: CloudConfig): Promise<void> {
       body: { ids: waiting.map((p) => p.id) },
     });
     fs.mkdirSync(photosRoot(), { recursive: true });
-    for (const { id } of waiting) {
-      if (!urls[id]) continue;
-      const res = await fetch(urls[id], { cache: "no-store" });
-      if (res.status === 404) {
-        markPhotoGone(id);
-        continue;
+    try {
+      for (const { id } of waiting) {
+        if (!urls[id]) continue;
+        const res = await fetch(urls[id], { cache: "no-store" });
+        if (res.status === 404) {
+          markPhotoGone(id);
+          continue;
+        }
+        if (!res.ok) break;
+        const file = photoFile(id);
+        fs.writeFileSync(`${file}.part`, new Uint8Array(await res.arrayBuffer()));
+        fs.renameSync(`${file}.part`, file);
+        saved.push(id);
       }
-      if (!res.ok) break;
-      const file = photoFile(id);
-      fs.writeFileSync(`${file}.part`, new Uint8Array(await res.arrayBuffer()));
-      fs.renameSync(`${file}.part`, file);
+    } finally {
+      await reportDownloaded(config, saved);
     }
   } catch (error) {
     console.warn("[topset] couldn't download check-in photos:", error instanceof Error ? error.message : error);

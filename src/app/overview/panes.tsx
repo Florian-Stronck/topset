@@ -30,10 +30,10 @@ function Pick({ tab, athleteId, on, children, badge }: { tab: OverviewTab; athle
         href={overviewHref(tab, athleteId)}
         scroll={false}
         aria-current={on ? "page" : undefined}
-        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] ${on ? "bg-accent-soft text-foreground" : "text-muted hover:bg-surface-2 hover:text-foreground"}`}
+        className={`flex items-center gap-2 rounded-[4px] px-3 py-2 text-[13px] ${on ? "bg-seg text-foreground" : "text-muted hover:text-foreground"}`}
       >
         <span className="min-w-0 flex-1">{children}</span>
-        {badge > 0 && <span className="rounded-full bg-accent px-1.5 text-[10px] font-semibold tabular-nums leading-4 text-white">{badge}</span>}
+        {badge > 0 && <span className="text-[12px] tabular-nums text-accent">{badge}</span>}
       </Link>
     </li>
   );
@@ -149,19 +149,18 @@ export async function SchedulePane({
   return (
     <Split list={list}>
       <section>
-        <h2 className="text-[11px] font-semibold tracking-[0.14em] text-muted-2">{t("WAITING ON YOU")}</h2>
+        <h2 className="text-[14px] font-semibold">{t("Waiting on you")}</h2>
         {waiting.length === 0 ? (
-          <p className="mt-2 rounded-lg border border-dashed border-border px-3 py-6 text-center text-[12px] text-muted">{t("Nothing waiting on you.")}</p>
+          <p className="mt-2 border-t border-border py-4 text-[12px] text-muted-2">{t("Nothing waiting on you.")}</p>
         ) : (
-          <ul className="mt-2 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+          <ul className="mt-2 divide-y divide-line border-y border-border">
             {waiting.map((w) => (
-              <li key={w.key} className="flex items-center gap-3 px-3 py-2.5">
-                <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />
+              <li key={w.key} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1 truncate text-[13px]">{w.text}</span>
                 <span className="shrink-0 text-[11px] text-muted-2">{formatMoment(w.at)}</span>
                 <Link
                   href={overviewHref("schedule", w.athleteId)}
-                  className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-[11px] text-muted hover:border-accent hover:text-accent"
+                  className="shrink-0 btn text-muted"
                 >
                   {t("Open")}
                 </Link>

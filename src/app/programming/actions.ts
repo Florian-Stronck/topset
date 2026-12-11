@@ -17,7 +17,7 @@ import {
   maxFor,
   planned,
 } from "@/lib/competition";
-import { maxesOf, resolveDay } from "@/lib/intensity";
+import { fitIntensity, maxesOf, resolveDay } from "@/lib/intensity";
 import { parseProgramFile } from "@/lib/program-file";
 import { advance, project, type Rule } from "@/lib/progression";
 
@@ -52,6 +52,14 @@ export type CellPatch = {
 /** A row is one exercise in one week, so its prescription is just its own columns. */
 export async function updateCell(rowId: string, patch: CellPatch) {
   assertCoach();
+  // A new kind of intensity, or a number for it, has to fit the row's: every editor ends here.
+  if (patch.intensityType !== undefined || patch.intensity !== undefined) {
+    const current = await prisma.exerciseRow.findUniqueOrThrow({
+      where: { id: rowId },
+      select: { intensityType: true, intensity: true, intensityMax: true },
+    });
+    patch = fitIntensity(current, patch);
+  }
   await prisma.exerciseRow.update({ where: { id: rowId }, data: patch });
   // Logging what was lifted is this week's business; changing the plan is every week's.
   if (Object.keys(patch).some((k) => (PLAN_FIELDS as readonly string[]).includes(k))) await syncFromRow(rowId);

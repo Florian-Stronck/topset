@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Unit } from "@prisma/client";
 import * as actions from "@/app/a/actions";
 import { synced } from "@/components/athlete/WriteSync";
@@ -33,7 +33,8 @@ import { t } from "@/lib/i18n";
 /**
  * The day's check-in: the questions the coach asks on the day, each answered the way it was
  * written — a number, a scale, options, yes or no, or a few words. Each answer saves on its
- * own; once every one is in, the card folds to a line of answers that opens again. The
+ * own. On the phone the card is a row that opens the questions on a screen of their own
+ * (the phone's back button closes it); the coach's preview opens them in place. The
  * bodyweight question is one of them, but its answer goes to the bodyweight log, so the
  * trend and the weight cut read it. A question the coach asked a photo on takes pictures too.
  */
@@ -79,7 +80,9 @@ function CheckinForm({
   const answered = questions.filter((q) => has(q)).length;
   const total = questions.length;
   const complete = answered === total;
-  const [open, setOpen] = useState(!complete);
+  // The phone opens the questions on their own screen; the coach's preview, in place.
+  const [open, setOpen] = useState(preview && !complete);
+  const screen = open && !preview;
   const [error, setError] = useState<string | null>(null);
   // One save at a time, in tap order: two quick taps must not race to create the answer.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -96,8 +99,8 @@ function CheckinForm({
     const next = { ...values, [q.id]: value };
     setValues(next);
     enqueue(() => saveCheckinAnswer(token, q.id, day, raw));
-    // The last answer folds the card away; typing fields fold only once left.
-    if (!complete && questions.every((x) => has(x, next)) && q.kind !== "TEXT" && q.kind !== "NUMBER") {
+    // In the preview the last answer folds the card away; typing fields fold only once left.
+    if (preview && !complete && questions.every((x) => has(x, next)) && q.kind !== "TEXT" && q.kind !== "NUMBER") {
       setOpen(false);
     }
   }
@@ -117,9 +120,25 @@ function CheckinForm({
   const yesNo = { yes: t("Yes"), no: t("No") };
   const last = weights[0] ?? null;
 
+  // The screen is a step in the phone's history, so its back button closes it.
+  useEffect(() => {
+    if (!screen) return;
+    history.pushState({ checkin: true }, "");
+    const back = () => setOpen(false);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [screen]);
+  const close = () => (history.state?.checkin ? history.back() : setOpen(false));
+
   return (
     <section className="mt-3 rounded-2xl border border-border bg-surface px-4 py-3">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 text-left">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup={preview ? undefined : "dialog"}
+        className="flex w-full items-center gap-3 text-left"
+      >
         <div className="min-w-0 flex-1">
           <div className="text-[11px] tracking-[0.14em] text-muted-2">
             {t("CHECK-IN")} <span className="tabular-nums">{answered}/{total}</span>
@@ -138,10 +157,16 @@ function CheckinForm({
             <span className="text-[12px] font-normal text-muted">/5</span>
           </span>
         )}
+        {!preview && (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-muted-2">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        )}
       </button>
 
       {open && (
-        <div className="mt-3 space-y-4">
+        <Screen on={screen} title={t("Check-in")} count={`${answered}/${total}`} onClose={close}>
+        <div className={screen ? "space-y-4 rounded-2xl border border-border bg-surface px-4 py-4" : "mt-3 space-y-4"}>
           {questions.map((q) =>
             isBodyweight(q) ? (
               <div key={q.id}>
@@ -192,10 +217,48 @@ function CheckinForm({
             ),
           )}
         </div>
+        {error && screen && <div className="mt-2 text-[12px] text-accent">{error}</div>}
+        </Screen>
       )}
 
-      {error && <div className="mt-2 text-[12px] text-accent">{error}</div>}
+      {error && !screen && <div className="mt-2 text-[12px] text-accent">{error}</div>}
     </section>
+  );
+}
+
+/** The check-in's own screen over the day, with a way back; off, its children sit in place. */
+function Screen({
+  on,
+  title,
+  count,
+  onClose,
+  children,
+}: {
+  on: boolean;
+  title: string;
+  count: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  if (!on) return <>{children}</>;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} data-no-swipe className="fixed inset-0 z-50 flex flex-col bg-background">
+      <header className="flex h-[52px] shrink-0 items-center gap-1.5 border-b border-border pl-1 pr-4">
+        <button type="button" onClick={onClose} aria-label={t("Back")} className="grid h-11 w-11 place-items-center rounded-full active:bg-surface-3">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <h1 className="flex-1 text-[17px] font-semibold">{title}</h1>
+        <span className="text-[13px] tabular-nums text-muted">{count}</span>
+      </header>
+      <div className="mx-auto w-full max-w-[520px] flex-1 overflow-y-auto px-4 py-4">{children}</div>
+      <div className="mx-auto w-full max-w-[520px] shrink-0 px-4 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]">
+        <button type="button" onClick={onClose} className="h-[46px] w-full rounded-2xl bg-accent text-[15px] font-medium text-white">
+          {t("Done")}
+        </button>
+      </div>
+    </div>
   );
 }
 

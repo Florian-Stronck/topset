@@ -49,7 +49,6 @@ export function PhoneProfile({
     <div className="mt-5 flex flex-col gap-5">
       <section>
         <h2 className="text-[13px] font-semibold">{t("Maxes")}</h2>
-        <p className="mt-0.5 text-[12px] text-muted">{t("Updates the athlete's record. This program keeps the maxes it was written against.")}</p>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {MAXES.map((m) => (
             <label key={m.key} className="flex flex-col gap-1 text-[12px] text-muted">

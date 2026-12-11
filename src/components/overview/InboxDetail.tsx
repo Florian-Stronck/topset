@@ -1,22 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition, type RefObject } from "react";
+import { Fragment, useState, useTransition, type RefObject } from "react";
 import { answerAthleteMeeting, markChatRead, markMovesSeen, markReviewed, sendChatMessage, sendMessage, undoMove } from "@/app/tracking/actions";
+import { RowVideos } from "@/components/RowVideos";
 import { formatDate } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import type { InboxItem } from "@/lib/inbox";
 
 export const KIND_LABEL: Record<InboxItem["kind"], string> = {
-  session: "SESSION",
-  message: "MESSAGE",
-  meeting: "MEETING",
-  move: "MOVED",
-  program: "PROGRAM",
-  training: "TRAINING",
-  wellness: "WELLNESS",
-  weight: "WEIGHT",
-  link: "CHECK-INS",
+  session: "Session",
+  message: "Message",
+  meeting: "Meeting",
+  move: "Moved",
+  program: "Program",
+  training: "Training",
+  wellness: "Wellness",
+  weight: "Weight",
+  link: "Check-ins",
   pr: "PR",
 };
 
@@ -28,12 +29,11 @@ export function doneAction(item: InboxItem): (() => Promise<unknown>) | null {
   return null;
 }
 
-const button = "rounded-lg border px-3 py-1.5 text-[12px] font-medium disabled:opacity-50";
-const plain = `${button} border-border text-foreground hover:border-accent hover:text-accent`;
-const primary = `${button} border-accent bg-accent text-white hover:opacity-90`;
+const plain = "btn";
+const primary = "btn-pri";
 
 function Kbd({ children }: { children: string }) {
-  return <kbd className="ml-1.5 rounded border border-b-2 border-current px-1 font-mono text-[10px] opacity-60">{children}</kbd>;
+  return <kbd>{children}</kbd>;
 }
 
 /**
@@ -69,6 +69,14 @@ export function InboxDetail({
     });
   const done = doneAction(item);
   const s = item.session;
+  // Exercises whose videos are open under them.
+  const [watching, setWatching] = useState<Set<string>>(new Set());
+  const watch = (id: string) =>
+    setWatching((was) => {
+      const next = new Set(was);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   const reply =
     item.kind === "session" && s
@@ -81,98 +89,111 @@ export function InboxDetail({
         : null;
 
   return (
-    <section aria-label={t("Selected item")} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-[15px] font-semibold">{item.athlete}</span>
-            <span className="text-[10px] tracking-[0.14em] text-muted-2">{t(KIND_LABEL[item.kind])}</span>
-          </div>
-          {s && (
-            <div className="mt-0.5 text-[12px] text-muted">
-              {s.phase} · {t("week {n}", { n: s.week })} · {s.label} · {formatDate(s.ymd)} · {t("{done}/{of} sets", { done: s.done, of: s.prescribed })}
-            </div>
-          )}
-        </div>
-        <Link href={item.href} className="rounded-lg border border-border px-3 py-1.5 text-[12px] text-muted hover:border-accent hover:text-accent">
-          {item.hrefLabel} →
+    <section aria-label={t("Selected item")} className="flex min-w-0 flex-col gap-3 px-5 py-3.5">
+      <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <span className="text-[15px] font-semibold">{item.athlete}</span>
+        <span className="text-[12px] text-muted-2">{t(KIND_LABEL[item.kind])}</span>
+        <Link href={item.href} className="ml-auto text-[12px] text-muted hover:text-foreground">
+          {item.hrefLabel}
         </Link>
+        {s && (
+          <div className="w-full text-[12px] text-muted">
+            {s.phase}, {t("week {n}", { n: s.week })}, {s.label}, {formatDate(s.ymd)}. {t("{done}/{of} sets", { done: s.done, of: s.prescribed })}
+          </div>
+        )}
       </header>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-3">
         {s ? (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[520px] text-[12.5px]">
+          <div className="overflow-x-auto">
+            <table className="sheet min-w-[520px]">
               <thead>
-                <tr className="bg-surface-2 text-left text-[10px] tracking-[0.12em] text-muted-2">
-                  <th className="px-3 py-1.5 font-normal">{t("EXERCISE")}</th>
-                  <th className="px-3 py-1.5 font-normal">{t("PRESCRIBED")}</th>
-                  <th className="px-3 py-1.5 font-normal">{t("LOGGED")}</th>
-                  <th className="px-3 py-1.5 text-right font-normal">{t("VS PLAN")}</th>
+                <tr>
+                  <th>{t("Exercise")}</th>
+                  <th>{t("Plan")}</th>
+                  {Array.from({ length: Math.max(1, ...s.lines.map((l) => l.sets.length)) }, (_, i) => (
+                    <th key={i} className="w-[76px] border-l border-line">
+                      {t("Set {n}", { n: i + 1 })}
+                    </th>
+                  ))}
+                  <th className="num">{t("RPE vs plan")}</th>
                 </tr>
               </thead>
               <tbody>
-                {s.lines.map((line) => (
-                  <tr key={line.id} className="border-t border-border/60 align-top">
-                    <td className="px-3 py-2 font-medium">
-                      {line.exercise}
-                      {line.video && (
-                        <Link href={item.href} className="ml-2 rounded bg-surface-3 px-1.5 py-px text-[10px] font-normal text-muted hover:text-accent">
-                          ▶ {t("Video")}
-                        </Link>
-                      )}
-                      {line.note && <div className="mt-1 text-[11.5px] font-normal italic text-muted">“{line.note}”</div>}
-                    </td>
-                    <td className="px-3 py-2 text-muted">{line.prescribed}</td>
-                    <td className="px-3 py-2">
-                      <span className="flex flex-wrap gap-1">
-                        {line.sets.length === 0 ? (
-                          <span className="text-muted-2">—</span>
+                {s.lines.map((line) => {
+                  const cols = Math.max(1, ...s.lines.map((l) => l.sets.length));
+                  return (
+                    <Fragment key={line.id}>
+                    <tr className="align-top">
+                      <td className="py-2">
+                        {line.exercise}
+                        {line.videos.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => watch(line.id)}
+                            aria-expanded={watching.has(line.id)}
+                            className="ml-2 text-[11.5px] text-muted underline-offset-2 hover:text-foreground hover:underline aria-expanded:text-foreground"
+                          >
+                            {t(line.videos.length === 1 ? "{n} video" : "{n} videos", { n: line.videos.length })}
+                          </button>
                         ) : (
-                          line.sets.map((set, i) => (
-                            <span
-                              key={i}
-                              className={`rounded px-1.5 py-px text-[11.5px] tabular-nums ${
-                                set.pr ? "bg-pr/15 text-pr" : set.over ? "bg-warn/15 text-warn" : "bg-surface-3 text-foreground"
-                              }`}
-                            >
-                              {set.text}
-                            </span>
-                          ))
+                          line.video && (
+                            <Link href={item.href} className="ml-2 text-[11.5px] text-muted underline-offset-2 hover:text-foreground hover:underline">
+                              {t("Video")}
+                            </Link>
+                          )
                         )}
-                      </span>
-                    </td>
-                    <td
-                      className={`px-3 py-2 text-right font-semibold tabular-nums ${
-                        line.delta === null ? "text-muted-2" : Math.abs(line.delta) >= 1 ? "text-miss" : Math.abs(line.delta) >= 0.5 ? "text-warn" : "text-muted"
-                      }`}
-                    >
-                      {line.delta === null ? "—" : line.delta > 0 ? `+${line.delta}` : line.delta}
-                    </td>
-                  </tr>
-                ))}
+                        {line.note && <div className="mt-0.5 text-[11.5px] text-muted">“{line.note}”</div>}
+                      </td>
+                      <td className="py-2 text-muted">{line.prescribed}</td>
+                      {Array.from({ length: cols }, (_, i) => {
+                        const set = line.sets[i];
+                        const [lift, rpe] = set ? set.text.split(" @") : [];
+                        return (
+                          <td key={i} className={`border-l border-line py-2 whitespace-nowrap ${set?.pr ? "text-pr" : ""}`}>
+                            {lift}
+                            {rpe && <span className={set.over ? "text-warn" : "text-muted-2"}> @{rpe}</span>}
+                          </td>
+                        );
+                      })}
+                      <td
+                        className={`num py-2 ${
+                          line.delta === null ? "" : Math.abs(line.delta) >= 1 ? "text-miss" : Math.abs(line.delta) >= 0.5 ? "text-warn" : "text-muted"
+                        }`}
+                      >
+                        {line.delta === null ? "" : line.delta > 0 ? `+${line.delta}` : line.delta}
+                      </td>
+                    </tr>
+                    {watching.has(line.id) && (
+                      <tr>
+                        <td colSpan={cols + 3} className="py-2">
+                          <RowVideos rowId={line.id} exercise={line.exercise} videos={line.videos} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         ) : item.message ? (
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col">
             {item.message.recent.map((m, i) => (
-              <li
-                key={i}
-                className={`max-w-[85%] rounded-xl px-3 py-2 text-[13px] leading-snug ${m.mine ? "self-end bg-accent-soft" : "self-start bg-surface-2"}`}
-              >
-                {m.body}
+              <li key={i} className="flex gap-3 border-b border-line py-1.5 text-[13px] leading-snug">
+                <span className="w-10 shrink-0 text-muted-2">{m.mine ? t("You") : ""}</span>
+                <span className={m.mine ? "text-muted" : ""}>{m.body}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[13.5px] leading-relaxed">{item.text}</p>
+          <p className="text-[13px] leading-relaxed">{item.text}</p>
         )}
 
         {reply && (
           <div className="mt-auto flex flex-col gap-2">
-            <label htmlFor="inbox-reply" className="text-[10px] tracking-[0.14em] text-muted-2">
-              {item.kind === "session" ? t("NOTE ON THIS SESSION — {name} SEES IT IN THE APP", { name: item.athlete.toUpperCase() }) : t("REPLY")}
+            <label htmlFor="inbox-reply" className="text-[12px] text-muted">
+              {item.kind === "session" ? t("Note on this session, {name} sees it in the app", { name: item.athlete }) : t("Reply")}
             </label>
             <textarea
               id="inbox-reply"
@@ -184,7 +205,7 @@ export function InboxDetail({
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && draft.trim()) run(reply);
                 if (e.key === "Escape") e.currentTarget.blur();
               }}
-              className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-[13px] outline-none focus:border-accent"
+              className="w-full resize-none rounded-[4px] border border-border bg-background px-2 py-1.5 text-[13px] outline-none focus:border-accent"
             />
           </div>
         )}

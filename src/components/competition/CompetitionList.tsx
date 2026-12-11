@@ -21,7 +21,7 @@ const VIEW_COMMAND: Record<View, string> = {
 };
 
 const MAX_FACES = 5;
-const FIELD = "mt-1 block w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[13px] text-foreground outline-none focus:border-accent";
+const FIELD = "mt-1 block w-full rounded-[4px] border border-border bg-surface px-2.5 py-1.5 text-[13px] text-foreground outline-none focus:border-accent";
 
 /** "25 days" up to 8 weeks out, then weeks; nothing once it has been. */
 function outLabel(days: number) {
@@ -93,15 +93,15 @@ export function CompetitionList({ rows, view: viewParam, today }: { rows: Compet
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("Search competitions")}
             aria-label={t("Search competitions")}
-            className="ml-auto w-64 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] outline-none focus:border-accent"
+            className="ml-auto w-64 rounded-[4px] border border-border bg-surface px-3 py-1.5 text-[13px] outline-none focus:border-accent"
           />
-          <button type="button" onClick={openAdd} className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90">
+          <button type="button" onClick={openAdd} className="btn-pri">
             + {t("New competition")}
           </button>
         </div>
 
         {adding && (
-          <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4">
+          <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-border">
             <label className="min-w-48 flex-1 text-[11px] text-muted-2">
               {t("Name")}
               <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={keys} className={FIELD} />
@@ -118,11 +118,11 @@ export function CompetitionList({ rows, view: viewParam, today }: { rows: Compet
               type="button"
               onClick={create}
               disabled={pending || !name.trim() || !date}
-              className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-60"
+              className="btn-pri disabled:opacity-60"
             >
               {t("Create")}
             </button>
-            <button type="button" onClick={() => setAdding(false)} className="rounded-lg px-3 py-1.5 text-[12px] text-muted hover:bg-surface-2">
+            <button type="button" onClick={() => setAdding(false)} className="rounded-[4px] px-3 py-1.5 text-[12px] text-muted hover:bg-surface-2">
               {t("Cancel")}
             </button>
           </div>
@@ -146,7 +146,7 @@ export function CompetitionList({ rows, view: viewParam, today }: { rows: Compet
           <div className="mt-16 text-center text-[13px] text-muted">
             <p>{rows.length === 0 ? t("No competitions yet.") : t("No competitions match.")}</p>
             {rows.length === 0 && (
-              <button type="button" onClick={openAdd} className="mt-3 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90">
+              <button type="button" onClick={openAdd} className="mt-3 btn-pri">
                 + {t("New competition")}
               </button>
             )}
@@ -154,7 +154,7 @@ export function CompetitionList({ rows, view: viewParam, today }: { rows: Compet
         ) : (
           <table className="mt-2 w-full text-left text-[13px]">
             <thead>
-              <tr className="text-[11px] tracking-[0.12em] text-muted-2">
+              <tr className="text-[12px] text-muted-2">
                 <th className="py-2 pr-3 font-medium">{t("Competition").toUpperCase()}</th>
                 <th className="px-3 font-medium">{t("Date").toUpperCase()}</th>
                 <th className="px-3 font-medium">{t("Federation").toUpperCase()}</th>

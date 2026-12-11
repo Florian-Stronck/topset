@@ -29,7 +29,7 @@ export function ExerciseHistoryPanel({ history, unit }: { history: ExerciseHisto
   return (
     <section className="mt-7">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-[11px] tracking-[0.16em] text-muted-2">{t("EXERCISE HISTORY")}</h2>
+        <h2 className="text-[14px] font-semibold">{t("Exercise history")}</h2>
         <Select
           value={current.name}
           onChange={setName}
@@ -41,18 +41,18 @@ export function ExerciseHistoryPanel({ history, unit }: { history: ExerciseHisto
         <span className="text-[11px] text-muted-2">{t("every logged session, across all programs")}</span>
       </div>
 
-      <div className="mt-2 rounded-xl border border-border bg-surface">
+      <div className="mt-2 border-t border-border">
         {current.logs.length > 1 && <Line logs={current.logs} unit={unit} />}
         <div className="max-h-[260px] overflow-auto">
           <table className="w-full text-left text-[12px] tabular-nums">
-            <thead className="sticky top-0 bg-surface-2 text-[10px] tracking-[0.14em] text-muted-2">
+            <thead className="sticky top-0 bg-background text-[11px] uppercase tracking-[0.08em] text-muted-2">
               <tr>
-                <th className="px-4 py-2 font-normal">{t("DATE")}</th>
-                <th className="px-2 py-2 font-normal">{t("PROGRAM")}</th>
-                <th className="px-2 py-2 font-normal">{t("PRESCRIBED")}</th>
-                <th className="px-2 py-2 text-right font-normal">{t("TARGET")}</th>
-                <th className="px-2 py-2 text-right font-normal">{t("TOP SET")}</th>
-                <th className="px-4 py-2 text-right font-normal">{t("E1RM")}</th>
+                <th className="px-4 py-2 font-normal">{t("Date")}</th>
+                <th className="px-2 py-2 font-normal">{t("Program")}</th>
+                <th className="px-2 py-2 font-normal">{t("Prescribed")}</th>
+                <th className="px-2 py-2 text-right font-normal">{t("Target")}</th>
+                <th className="px-2 py-2 text-right font-normal">{t("Top set")}</th>
+                <th className="px-4 py-2 text-right font-normal">{t("e1RM")}</th>
               </tr>
             </thead>
             <tbody>

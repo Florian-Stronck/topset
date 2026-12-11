@@ -107,6 +107,5 @@ export const INTENSITY_TYPES: { value: IntensityType; label: string }[] = [
   { value: "RIR", label: "RIR" },
   { value: "PERCENT", label: "% 1RM" },
   { value: "WEIGHT", label: "Weight" },
-  { value: "RANGE", label: "Range" },
   { value: "BACKOFF", label: "Backoff % off top" },
 ];

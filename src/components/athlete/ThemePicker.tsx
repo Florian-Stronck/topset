@@ -15,7 +15,6 @@ export function ThemePicker() {
   return (
     <section className="rounded-2xl border border-border bg-surface p-4">
       <h2 className="text-[15px] font-semibold">{t("Appearance")}</h2>
-      <p className="mt-0.5 text-[12px] text-muted">{t("Auto follows your phone's light or dark setting.")}</p>
       <div role="radiogroup" aria-label={t("Appearance")} className="mt-3 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-background p-1">
         {CHOICES.map((c) => (
           <button

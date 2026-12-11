@@ -94,8 +94,8 @@ export function ChatView({
   return (
     <div className="mx-auto mt-5 max-w-[720px]">
       {messages.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-[13px] text-muted">
-          {hasLink ? t("No messages yet. Write to {name}, or leave feedback on a session in Review.", { name: athlete.name }) : t("No check-in link yet — nothing will come in from the phone.")}
+        <p className="border-t border-line px-4 py-10 text-center text-[13px] text-muted">
+          {hasLink ? t("No messages yet. Write to {name}, or leave feedback on a session in Review.", { name: athlete.name }) : t("No check-in link yet, so nothing will come in from the phone.")}
         </p>
       ) : (
         <ul className="space-y-2">

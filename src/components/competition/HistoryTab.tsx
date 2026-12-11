@@ -55,14 +55,14 @@ export function HistoryTab({
     return { meet: m, total: sum, score: meetScore(sum, m.bodyweight, athlete.sex, athlete.unit, scoring) };
   });
   const addPast = onNew && (
-    <button type="button" onClick={onNew} className="rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted hover:border-accent hover:text-accent">
+    <button type="button" onClick={onNew} className="btn text-muted">
       {t("+ Add a past meet")}
     </button>
   );
 
   if (lifted.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
+      <div className="border-t border-line px-6 py-10 text-center">
         <p className="text-[13px] text-muted">{t("No meet lifted yet. Results show here once attempts are called good or missed.")}</p>
         {addPast && <div className="mt-3">{addPast}</div>}
       </div>
@@ -96,95 +96,96 @@ export function HistoryTab({
         <ScoreToggle scoring={scoring} onScoring={onScoring} />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={t("BEST TOTAL")} value={bestTotal ? `${bestTotal.total}` : "—"} unit={unit} note={bestTotal ? `${bestTotal.meet.name} · ${formatDate(bestTotal.meet.date, true)}` : t("no full total yet")} />
-        <Stat
-          label={t("BEST {score}", { score: scoreName() })}
-          value={scores.length ? Math.max(...scores).toFixed(1) : "—"}
-          note={
-            scores.length >= 2
-              ? t("{n} since the first meet", { n: `${Math.max(...scores) - scores[0] >= 0 ? "+" : ""}${round(Math.max(...scores) - scores[0])}` })
-              : scores.length === 1
-                ? t("one scored meet so far")
-                : !athlete.sex
-                  ? t("set the division on the athlete's card")
-                  : t("needs a meet bodyweight")
-          }
-        />
-        <Stat
-          label={t("ATTEMPTS MADE")}
-          value={`${all.made}`}
-          unit={`/ ${all.called}`}
-          note={t("{p}% · thirds {made} of {called}", { p: Math.round(share(all) * 100), made: rates[2].made, called: rates[2].called })}
-        />
-        <Stat
-          label={t("TOTAL PER YEAR")}
-          value={perYear === null ? "—" : `${perYear > 0 ? "+" : ""}${perYear}`}
-          unit={perYear === null ? undefined : unit}
-          note={everyPr ? t("Every meet a meet PR") : perYear === null ? t("needs two totals three months apart") : t("first total to latest")}
-        />
-      </div>
+      <p className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+        {bestTotal && (
+          <span>
+            <span className="text-muted-2">{t("Best total")}</span>{" "}
+            <b className="font-semibold">
+              {bestTotal.total} {unit}
+            </b>
+            <span className="text-muted">
+              , {bestTotal.meet.name}, {formatDate(bestTotal.meet.date, true)}
+            </span>
+          </span>
+        )}
+        {scores.length > 0 && (
+          <span>
+            <span className="text-muted-2">{t("Best {score}", { score: scoreName() })}</span> <b className="font-semibold">{Math.max(...scores).toFixed(1)}</b>
+            {scores.length >= 2 && (
+              <span className="text-muted">
+                , {t("{n} since the first meet", { n: `${Math.max(...scores) - scores[0] >= 0 ? "+" : ""}${round(Math.max(...scores) - scores[0])}` })}
+              </span>
+            )}
+          </span>
+        )}
+        <span>
+          <span className="text-muted-2">{t("Attempts made")}</span>{" "}
+          <b className="font-semibold">
+            {all.made} / {all.called}
+          </b>
+          <span className="text-muted">, {t("{p}%, thirds {made} of {called}", { p: Math.round(share(all) * 100), made: rates[2].made, called: rates[2].called })}</span>
+        </span>
+        {perYear !== null && (
+          <span>
+            <span className="text-muted-2">{t("Total per year")}</span>{" "}
+            <b className="font-semibold">
+              {perYear > 0 ? "+" : ""}
+              {perYear} {unit}
+            </b>
+            {everyPr && <span className="text-ok">, {t("Every meet a meet PR").toLowerCase()}</span>}
+          </span>
+        )}
+      </p>
 
-      <div className="flex flex-wrap items-stretch gap-4">
+      <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-2">
         <TotalsChart points={totals.map((s) => ({ total: s.total, score: s.score, date: s.meet.date }))} planned={planned} plannedScore={next ? meetScore(planned, next.bodyweight, athlete.sex, athlete.unit, scoring) : null} />
         <Lessons athlete={athlete} meets={lifted} rates={rates} unit={unit} />
       </div>
 
-      <section aria-labelledby="h-every" className="rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-3 px-4 pt-3">
-          <h2 id="h-every" className="text-[13px] font-semibold">{t("Every attempt")}</h2>
-          <span className="flex items-center gap-1.5 text-[11px] text-muted">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[color:var(--ok)]/50 bg-[color:var(--ok)]/15" />
-            {t("Good")}
-          </span>
-          <span className="flex items-center gap-1.5 text-[11px] text-muted">
-            <span className="h-2.5 w-2.5 rounded-sm border border-miss/60" />
-            {t("No lift")}
-          </span>
+      <section aria-labelledby="h-every" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 id="h-every" className="text-[14px] font-semibold">
+            {t("Every attempt")}
+          </h2>
+          <span className="text-[12px] text-muted-2">{t("Struck through: no lift")}</span>
         </div>
-        <div className="overflow-x-auto p-3 pt-1">
-          <table className="w-full min-w-[900px] border-separate border-spacing-x-0.5 border-spacing-y-1 text-[12.5px]">
+        <div className="overflow-x-auto">
+          <table className="sheet min-w-[900px]">
             <thead>
-              <tr className="text-[10px] tracking-[0.14em] text-muted-2">
-                <th scope="col" className="px-1 py-1.5 text-left font-normal">{t("MEET")}</th>
-                <th scope="col" className="px-1 py-1.5 text-left font-normal">{t("BW")}</th>
+              <tr>
+                <th scope="col">{t("Meet")}</th>
+                <th scope="col" className="num">{t("BW")}</th>
                 {MEET_LIFTS.map((lift) => (
-                  <th key={lift} scope="colgroup" colSpan={3} className="px-1 py-1.5 text-left font-normal">
-                    {t(LIFT_LABEL[lift]).toUpperCase()}
+                  <th key={lift} scope="colgroup" colSpan={3} className="border-l border-line">
+                    {t(LIFT_LABEL[lift])}
                   </th>
                 ))}
-                <th scope="col" className="px-1 py-1.5 text-right font-normal">{t("TOTAL")}</th>
-                <th scope="col" className="px-1 py-1.5 text-right font-normal">{scoreName()}</th>
+                <th scope="col" className="num">{t("Total")}</th>
+                <th scope="col" className="num">{scoreName()}</th>
               </tr>
             </thead>
             <tbody>
               {scored.toReversed().map(({ meet, total: sum, score }) => (
                 <tr key={meet.id}>
-                  <th scope="row" className="px-1 text-left font-normal">
-                    <Link href={meetHref(athlete.id, meet.id)} className={`block rounded px-1 py-0.5 hover:bg-surface-2 ${meet.id === picked ? "bg-surface-2" : ""}`}>
-                      <span className="block truncate font-medium">{meet.name}</span>
-                      <span className="block text-[11px] text-muted-2">{formatDate(meet.date, true)}</span>
+                  <th scope="row" className={`text-left font-normal ${meet.id === picked ? "bg-seg font-medium" : ""}`}>
+                    <Link href={meetHref(athlete.id, meet.id)} className="hover:text-accent">
+                      <span className="font-medium">{meet.name}</span> <span className="text-[12px] text-muted-2">{formatDate(meet.date, true)}</span>
                     </Link>
                   </th>
-                  <td className="px-1 tabular-nums text-muted">{meet.bodyweight ?? "—"}</td>
+                  <td className="num text-muted">{meet.bodyweight ?? ""}</td>
                   {MEET_LIFTS.flatMap((lift) =>
                     [1, 2, 3].map((number) => {
                       const a = meet.attempts.find((x) => x.lift === lift && x.number === number);
-                      const style =
-                        a?.result === "GOOD"
-                          ? "border-[color:var(--ok)]/40 bg-[color:var(--ok)]/10"
-                          : a?.result === "MISS"
-                            ? "border-miss/60 text-miss line-through"
-                            : "border-border text-muted-2";
+                      const style = a?.result === "GOOD" ? "" : a?.result === "MISS" ? "text-miss line-through" : "text-muted-2";
                       return (
-                        <td key={`${lift}${number}`} className="px-0">
-                          <span className={`block rounded border py-1.5 text-center font-medium tabular-nums ${style}`}>{a?.weight ?? "—"}</span>
+                        <td key={`${lift}${number}`} className={`num w-[64px] ${number === 1 ? "border-l border-line" : ""} ${style}`}>
+                          {a?.weight ?? ""}
                         </td>
                       );
                     }),
                   )}
-                  <td className="px-1 text-right font-semibold tabular-nums">{sum ?? "—"}</td>
-                  <td className="px-1 text-right tabular-nums text-muted">{score === null ? "—" : score.toFixed(1)}</td>
+                  <td className="num font-semibold">{sum ?? ""}</td>
+                  <td className="num text-muted">{score === null ? "" : score.toFixed(1)}</td>
                 </tr>
               ))}
             </tbody>
@@ -192,19 +193,6 @@ export function HistoryTab({
         </div>
       </section>
     </>
-  );
-}
-
-function Stat({ label, value, unit, note }: { label: string; value: string; unit?: string; note: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3">
-      <div className="text-[10px] tracking-[0.16em] text-muted-2">{label}</div>
-      <div className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="text-[22px] font-semibold tabular-nums">{value}</span>
-        {unit && <span className="text-[12px] text-muted-2">{unit}</span>}
-      </div>
-      <div className="truncate text-[11.5px] text-muted-2">{note}</div>
-    </div>
   );
 }
 
@@ -222,9 +210,9 @@ function TotalsChart({ points, planned, plannedScore }: { points: { total: numbe
   const line = (from: number, to: number) => all.slice(from, to).map((p, i) => `${x(from + i).toFixed(1)},${y(p.total).toFixed(1)}`).join(" ");
 
   return (
-    <section aria-labelledby="h-totals" className="min-w-0 flex-[1.5_1_460px] rounded-xl border border-border bg-surface p-4">
-      <h2 id="h-totals" className="text-[13px] font-semibold">{t("Total, meet by meet")}</h2>
-      {planned !== null && <p className="text-[11px] text-muted-2">{t("Dashed: the thirds planned for the next meet")}</p>}
+    <section aria-labelledby="h-totals" className="min-w-0">
+      <h2 id="h-totals" className="text-[14px] font-semibold">{t("Total, meet by meet")}</h2>
+      {planned !== null && <p className="text-[12px] text-muted-2">{t("Dashed: the thirds planned for the next meet")}</p>}
       {all.length < 2 ? (
         <p className="mt-3 text-[12px] text-muted-2">{t("A line shows from the second total on.")}</p>
       ) : (
@@ -257,14 +245,14 @@ function Lessons({ athlete, meets, rates, unit }: { athlete: AthleteData; meets:
   const labels = [t("Openers"), t("Seconds"), t("Thirds")];
 
   return (
-    <section aria-labelledby="h-lessons" className="min-w-0 flex-[1_1_320px] rounded-xl border border-border bg-surface p-4">
-      <h2 id="h-lessons" className="text-[13px] font-semibold">{t("What the meets say")}</h2>
+    <section aria-labelledby="h-lessons" className="min-w-0">
+      <h2 id="h-lessons" className="text-[14px] font-semibold">{t("What the meets say")}</h2>
       <div className="mt-3 space-y-1.5">
         {rates.map((r, i) => (
           <div key={labels[i]} className="grid grid-cols-[64px_minmax(0,1fr)_44px] items-center gap-2.5 text-[12px]">
             <span className="text-muted">{labels[i]}</span>
-            <span className="h-2 overflow-hidden rounded bg-surface-2">
-              <span className={`block h-2 ${share(r) >= 0.8 ? "bg-[color:var(--ok)]" : "bg-warn"}`} style={{ width: `${share(r) * 100}%` }} />
+            <span className="h-1.5 overflow-hidden bg-seg">
+              <span className={`block h-1.5 ${share(r) >= 0.8 ? "bg-ok/70" : "bg-warn/70"}`} style={{ width: `${share(r) * 100}%` }} />
             </span>
             <span className="text-right tabular-nums">
               {r.made}/{r.called}
@@ -274,8 +262,7 @@ function Lessons({ athlete, meets, rates, unit }: { athlete: AthleteData; meets:
       </div>
       <ul className="mt-3 space-y-2 text-[12.5px] leading-snug">
         {surest && (
-          <li className="flex gap-2.5">
-            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[color:var(--ok)]" />
+          <li>
             <span>
               <span className="font-semibold">{t("{lift} thirds {made} of {called}.", { lift: t(LIFT_LABEL[surest]), made: thirds[surest].made, called: thirds[surest].called })}</span>{" "}
               <span className="text-muted">{t("The surest place to push for the total.")}</span>
@@ -283,8 +270,7 @@ function Lessons({ athlete, meets, rates, unit }: { athlete: AthleteData; meets:
           </li>
         )}
         {shakiest && (
-          <li className="flex gap-2.5">
-            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-warn" />
+          <li>
             <span>
               <span className="font-semibold">{t("{lift} thirds {made} of {called}.", { lift: t(LIFT_LABEL[shakiest]), made: thirds[shakiest].made, called: thirds[shakiest].called })}</span>{" "}
               <span className="text-muted">{t("Keep this third close to the max on file.")}</span>
@@ -292,23 +278,27 @@ function Lessons({ athlete, meets, rates, unit }: { athlete: AthleteData; meets:
           </li>
         )}
       </ul>
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-1 rounded-lg bg-surface-2 px-3 py-2 text-[12px]">
-        <span className="text-muted-2">{t("Best")}</span>
-        <span className="text-right text-muted-2">{t("On the platform")}</span>
-        <span className="text-right text-muted-2">{t("1RM on file")}</span>
-        {MEET_LIFTS.map((lift) => {
-          const made = meets.map((m) => best(m.attempts, lift)).filter((w): w is number => w !== null);
-          return [
-            <span key={`${lift}-n`}>{t(LIFT_LABEL[lift])}</span>,
-            <span key={`${lift}-p`} className="text-right tabular-nums">
-              {made.length ? `${Math.max(...made)} ${unit}` : "—"}
-            </span>,
-            <span key={`${lift}-g`} className="text-right tabular-nums">
-              {maxFor(lift, athlete) ?? "—"}
-            </span>,
-          ];
-        })}
-      </div>
+      <table className="sheet mt-3">
+        <thead>
+          <tr>
+            <th>{t("Best")}</th>
+            <th className="num">{t("On the platform")}</th>
+            <th className="num">{t("1RM on file")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {MEET_LIFTS.map((lift) => {
+            const made = meets.map((m) => best(m.attempts, lift)).filter((w): w is number => w !== null);
+            return (
+              <tr key={lift}>
+                <td>{t(LIFT_LABEL[lift])}</td>
+                <td className="num">{made.length ? `${Math.max(...made)} ${unit}` : ""}</td>
+                <td className="num text-muted">{maxFor(lift, athlete) ?? ""}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SHELL_MAX_WIDTH } from "@/lib/layout";
 import { Select } from "@/components/Select";
 import { ProgramStatusBadge } from "@/components/ProgramStatusBadge";
 import type { ProgramStatus } from "@/lib/dates";
@@ -214,7 +215,7 @@ export function Roster({
 
   if (!selected) {
     return (
-      <div className="mx-auto w-full max-w-[1200px] px-6 py-7">
+      <div style={{ maxWidth: SHELL_MAX_WIDTH }} className="mx-auto w-full px-7 py-[22px]">
         <div className="flex items-end justify-between gap-4">
           <h1 className="text-[22px] font-semibold tracking-tight">{t("Athletes")}</h1>
           <div className="flex items-center gap-2">
@@ -222,7 +223,7 @@ export function Roster({
             <NewAthleteButton key={`new-${nonce ?? ""}`} initiallyOpen={openNew} />
           </div>
         </div>
-        <div className="mt-6 rounded-xl border border-dashed border-border px-6 py-12 text-center text-[13px] text-muted">
+        <div className="mt-6 border-t border-line px-6 py-12 text-center text-[13px] text-muted">
           {t("No athletes yet. Add your first one to start programming.")}
         </div>
       </div>
@@ -235,7 +236,7 @@ export function Roster({
   const again = linkOpen || phoneOpen || openShare ? `${selected.id}-${nonce ?? ""}` : selected.id;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-6 py-6">
+    <div style={{ maxWidth: SHELL_MAX_WIDTH }} className="mx-auto w-full px-7 py-[22px]">
       <AthleteHeader key={selected.id} athlete={selected} signedIn={signedIn}>
         {signedIn && <EnterShareCode key={`code-${nonce ?? ""}`} initiallyOpen={openCode} />}
         {/* The sidebar has the add button; the palette's "New athlete…" opens it here. */}
@@ -273,7 +274,7 @@ function HubTabs({ athleteId, tab }: { athleteId: string; tab: AthleteTab }) {
   useCommands("athlete-tabs", commands);
 
   return (
-    <nav role="tablist" aria-label={t("Athlete")} className="mt-5 flex gap-1 border-b border-border">
+    <nav role="tablist" aria-label={t("Athlete")} className="mt-4 flex gap-[22px] border-b border-line">
       {TABS.map((v) => {
         const on = v.id === tab;
         return (
@@ -283,7 +284,7 @@ function HubTabs({ athleteId, tab }: { athleteId: string; tab: AthleteTab }) {
             aria-selected={on}
             href={athleteHref(athleteId, v.id)}
             scroll={false}
-            className={`-mb-px border-b-2 px-3 pb-2 pt-1 text-[13px] ${
+            className={`-mb-px border-b-2 py-2 text-[13px] ${
               on ? "border-accent font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
             }`}
           >
@@ -301,42 +302,40 @@ function AthleteHeader({ athlete, signedIn, children }: { athlete: RosterEntry; 
   const [leaving, startLeaving] = useTransition();
   const readOnly = !canEdit(athlete.share);
   const training = athlete.programs.find((p) => p.status === "active");
-  const chip = "rounded-full bg-surface-2 px-2.5 py-0.5";
+  const unit = athlete.unit === "LB" ? "lb" : "kg";
+  const total = MAXES.every((m) => athlete[m.key] !== null) ? MAXES.reduce((sum, m) => sum + (athlete[m.key] ?? 0), 0) : null;
+  // One plain line on how they're doing: who they lift as, the total, the last check-in, the scale.
+  const facts = [
+    [athlete.sex ? (athlete.sex === "M" ? t("Men") : t("Women")) : null, athlete.nextMeet?.weightClass ?? null, total !== null ? `${round1(total)} ${unit} ${t("total")}` : null]
+      .filter(Boolean)
+      .join(", "),
+    athlete.checkin.label,
+    athlete.bodyweight ? null : t("no weigh-in for three weeks"),
+    training ? training.name : null,
+  ].filter((f): f is string => !!f);
 
   return (
-    <header data-athlete={athlete.id} className="flex flex-wrap items-center gap-4">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-[19px] font-semibold text-accent">
-        {athlete.name.slice(0, 1).toUpperCase()}
-      </span>
+    <header data-athlete={athlete.id} className="flex flex-wrap items-start gap-3">
       <div className="min-w-0 flex-1 basis-[260px]">
         <h1 className="sr-only">{athlete.name}</h1>
         <fieldset
           disabled={readOnly}
-          className="-ml-2 max-w-[420px] rounded-lg border border-transparent hover:border-border focus-within:border-accent"
+          className="-ml-2 max-w-[420px] rounded-[4px] border border-transparent hover:border-border focus-within:border-accent"
           title={readOnly ? undefined : t("Click to rename")}
         >
           <TextInput
             value={athlete.name}
             placeholder={t("Athlete name")}
             onCommit={(v) => v && startTransition(() => void updateAthleteProfile(athlete.id, { name: v }))}
-            className="!text-[22px] font-semibold tracking-tight"
+            className="!text-[20px] font-semibold"
           />
         </fieldset>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
-          <span className={`flex items-center gap-1.5 ${chip}`}>
-            <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${TONE[athlete.checkin.tone]}`} />
-            {athlete.checkin.label}
-          </span>
-          {athlete.sex && (
-            <span className={chip}>
-              {athlete.sex === "M" ? t("Men") : t("Women")}
-              {athlete.nextMeet?.weightClass ? ` · ${athlete.nextMeet.weightClass}` : ""}
-            </span>
-          )}
-          {training && <span className={chip}>{training.name}</span>}
+        <p className="mt-0.5 text-[13px] text-muted-2">
+          <span>{facts.map((f) => `${f.slice(0, 1).toUpperCase()}${f.slice(1)}`).join(". ")}.</span>
           {athlete.share.role !== "own" ? (
-            <span className={chip}>
-              {t("Shared by {name}", { name: athlete.share.owner })} · {t(ROLE_LABEL[athlete.share.role])}
+            <>
+              {" "}
+              {t("Shared by {name}", { name: athlete.share.owner })}, {t(ROLE_LABEL[athlete.share.role]).toLowerCase()}.
               {signedIn && (
                 <button
                   type="button"
@@ -348,26 +347,26 @@ function AthleteHeader({ athlete, signedIn, children }: { athlete: RosterEntry; 
                       if (out.error) window.alert(out.error);
                     });
                   }}
-                  className="ml-1.5 text-muted-2 underline-offset-2 hover:text-red-400 hover:underline"
+                  className="ml-1.5 underline-offset-2 hover:text-miss hover:underline"
                 >
                   {t("Leave")}
                 </button>
               )}
-            </span>
+            </>
           ) : (
-            athlete.sharedWith.length > 0 && <span className={chip}>{t("Shared with {names}", { names: athlete.sharedWith.map((s) => s.name).join(", ") })}</span>
+            athlete.sharedWith.length > 0 && ` ${t("Shared with {names}", { names: athlete.sharedWith.map((s) => s.name).join(", ") })}.`
           )}
-        </div>
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {children}
         <Link
           href={`/tracking?athlete=${athlete.id}`}
-          className="rounded-lg border border-border px-3 py-1.5 text-[12px] text-muted hover:border-accent hover:text-accent"
+          className="btn text-muted"
         >
           {t("Tracking")}
         </Link>
-        <Link href={`/programming?athlete=${athlete.id}`} className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90">
+        <Link href={`/programming?athlete=${athlete.id}`} className="btn-pri">
           {t("Open programming")}
         </Link>
       </div>
@@ -387,7 +386,7 @@ function NotesField({ value, onCommit }: { value: string | null; onCommit: (v: s
       placeholder={t("Goals, history, anything to remember. Only you see this.")}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => draft !== (value ?? "") && onCommit(draft)}
-      className="w-full resize-y rounded-lg border border-border bg-surface-2 px-3 py-2 text-[13px] leading-relaxed outline-none placeholder:text-muted-2 hover:border-muted-2 focus:border-accent"
+      className="w-full resize-y rounded-[4px] border border-border bg-background px-2 py-1.5 text-[13px] leading-relaxed outline-none placeholder:text-muted-2 hover:border-muted-2 focus:border-accent"
     />
   );
 }
@@ -403,7 +402,6 @@ function AthleteCard({ athlete }: { athlete: RosterEntry }) {
   const total = MAXES.reduce((sum, m) => sum + (athlete[m.key] ?? 0), 0);
   const weight = athlete.bodyweight?.weight ?? null;
   const score = complete ? meetScore(total, weight, athlete.sex, athlete.unit) : null;
-  const weeks = athlete.programs.reduce((n, p) => n + p.weeks, 0);
 
   function patch(data: Parameters<typeof updateAthleteProfile>[1]) {
     startTransition(() => {
@@ -411,100 +409,69 @@ function AthleteCard({ athlete }: { athlete: RosterEntry }) {
     });
   }
 
-  const stats = [
-    { label: t("TOTAL"), value: total > 0 ? String(round1(total)) : "—", unit: total > 0 ? unit : "", sub: complete ? t("from the maxes on file") : t("needs all three maxes") },
-    {
-      label: scoreName(),
-      value: score === null ? "—" : String(round1(score)),
-      unit: "",
-      sub:
-        score !== null
-          ? t("at {w} {u}", { w: weight!, u: unit })
-          : !athlete.sex
-            ? t("needs the division")
-            : weight === null
-              ? t("needs a weigh-in")
-              : t("needs all three maxes"),
-    },
-    {
-      label: t("BODYWEIGHT"),
-      value: weight === null ? "—" : String(weight),
-      unit: weight === null ? "" : unit,
-      sub: weight === null ? t("no weigh-in in three weeks") : athlete.bodyweight!.avg ? t("7-day average") : t("last weigh-in"),
-    },
-    {
-      label: t("NEXT MEET"),
-      value: athlete.nextMeet ? String(athlete.nextMeet.days) : "—",
-      unit: athlete.nextMeet ? t("days") : "",
-      sub: athlete.nextMeet?.name ?? t("None planned"),
-    },
-  ];
-
   return (
     <div data-athlete={athlete.id} className="flex flex-col gap-4">
       {readOnly && (
-        <p className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-[12px] text-muted">
+        <p className="text-[12px] text-muted">
           {athlete.share.role === "review"
             ? t("{owner} shared {name} with you to review: you can mark sessions reviewed and write to them, not change the plan.", { owner: athlete.share.owner, name: athlete.name })
             : t("{owner} shared {name} with you to view: you see everything but can't change anything.", { owner: athlete.share.owner, name: athlete.name })}
         </p>
       )}
 
-      <section aria-label={t("At a glance")} className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-px overflow-hidden rounded-xl border border-border bg-border">
-        {stats.map((s) => (
-          <div key={s.label} className="flex flex-col gap-1 bg-surface px-4 py-3.5">
-            <span className="text-[10.5px] tracking-[0.14em] text-muted-2">{s.label}</span>
-            <span className="text-[22px] font-semibold tabular-nums tracking-tight">
-              {s.value}
-              {s.unit && <span className="ml-1 text-[13px] font-medium text-muted">{s.unit}</span>}
-            </span>
-            <span className="truncate text-[12px] text-muted">{s.sub}</span>
-          </div>
-        ))}
-      </section>
-
       <fieldset disabled={readOnly} className="contents">
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid items-start gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-7">
             <Panel
               title={t("Maxes")}
-              hint={t("These are the current bests; each program keeps the maxes it was written against.")}
               aside={<UnitToggle unit={athlete.unit} onChange={(u) => patch({ unit: u })} />}
             >
-              <div data-maxes className="overflow-hidden rounded-lg border border-border">
-                {MAXES.map((m) => (
-                  <label key={m.key} className="flex items-center gap-3 border-b border-border px-3 py-2">
-                    <span className="w-20 text-[13px] font-medium">{t(m.label)}</span>
-                    <span className="w-[92px] cursor-text rounded-lg border border-border bg-surface-2 px-2 py-1 hover:border-muted-2 focus-within:border-accent">
-                      <NumberInput value={athlete[m.key]} align="right" onCommit={(v) => patch({ [m.key]: v })} className="!px-0 !text-[16px] font-semibold" />
-                    </span>
-                    <span className="text-[12px] text-muted-2">{unit}</span>
-                  </label>
-                ))}
-                <div className="flex flex-wrap items-center gap-3 bg-surface-2 px-3 py-2 text-[13px]">
-                  <span className="w-20 text-muted">{t("Total")}</span>
-                  <span className="font-semibold tabular-nums">{total > 0 ? `${round1(total)} ${unit}` : "—"}</span>
-                  {score !== null && (
-                    <span className="ml-auto text-[12px] text-muted">
-                      {scoreName()} {round1(score)}
-                    </span>
+              <table data-maxes className="sheet">
+                <thead>
+                  <tr>
+                    <th>{t("Lift")}</th>
+                    <th className="num">1RM</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {MAXES.map((m) => (
+                    <tr key={m.key}>
+                      <td>{t(m.label)}</td>
+                      <td className="num w-[120px]">
+                        <NumberInput value={athlete[m.key]} align="right" onCommit={(v) => patch({ [m.key]: v })} className="!px-0 font-semibold" />
+                      </td>
+                      <td className="w-[40px] text-muted-2">{unit}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td className="text-muted">{t("Total")}</td>
+                    <td className="num font-semibold">{total > 0 ? round1(total) : ""}</td>
+                    <td className="text-muted-2">{total > 0 ? unit : ""}</td>
+                  </tr>
+                  {(score !== null || weight !== null) && (
+                    <tr>
+                      <td className="text-muted">{score !== null ? scoreName() : t("Bodyweight")}</td>
+                      <td className="num">{score !== null ? round1(score) : weight}</td>
+                      <td className="text-muted-2">{score !== null ? "" : unit}</td>
+                    </tr>
                   )}
-                </div>
-              </div>
+                </tbody>
+              </table>
             </Panel>
 
-            <Panel title={t("Variation drop-off")} hint={t("How far off the competition max a variation is programmed. Blank uses your default.")}>
+            <Panel title={t("Variation drop-off")}>
               <VariationDropoffs athlete={athlete} patch={patch} />
             </Panel>
 
-            <Panel title={t("RPE chart")} hint={t("An RPE chart of their own: every RPE weight and estimate for them comes off it.")}>
+            <Panel title={t("RPE chart")}>
               <AthleteRpeChart athlete={athlete} patch={patch} />
             </Panel>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-7">
             <Panel title={t("Competition")}>
-              <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-[13px]">
+              <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 border-t border-border pt-2.5 text-[13px]">
                 <span className="text-muted" title={t("Division, for DOTS and GL")}>
                   {t("Division")}
                 </span>
@@ -514,14 +481,14 @@ function AthleteCard({ athlete }: { athlete: RosterEntry }) {
                   <Link href={`/competition?athlete=${athlete.id}`} className="group min-w-0">
                     <span className="font-medium group-hover:text-accent">{athlete.nextMeet.name}</span>
                     <span className="text-muted-2">
-                      {" · "}
-                      {athlete.nextMeet.date} · {t("in {n} days", { n: athlete.nextMeet.days })}
-                      {athlete.nextMeet.weightClass ? ` · ${athlete.nextMeet.weightClass}` : ""}
+                      {", "}
+                      {athlete.nextMeet.date}, {t("in {n} days", { n: athlete.nextMeet.days })}
+                      {athlete.nextMeet.weightClass ? `, ${athlete.nextMeet.weightClass}` : ""}
                     </span>
                   </Link>
                 ) : (
                   <Link href={`/competition?athlete=${athlete.id}`} className="text-muted-2 hover:text-accent">
-                    {t("None planned")} · {t("Add one")} →
+                    {t("Add one")}
                   </Link>
                 )}
               </div>
@@ -529,27 +496,34 @@ function AthleteCard({ athlete }: { athlete: RosterEntry }) {
             </Panel>
 
             <Panel
-              title={t("Health")}
+              title={t("Injuries")}
               aside={
-                <Link href={`/tracking?athlete=${athlete.id}&view=wellness`} className="text-[12px] text-muted hover:text-accent">
-                  {t("Wellness")} →
+                <Link href={`/tracking?athlete=${athlete.id}&view=wellness`} className="text-[12px] text-muted hover:text-foreground">
+                  {t("Wellness")}
                 </Link>
               }
             >
               {athlete.injuries.length === 0 ? (
-                <span className="text-[12px] text-muted-2">{t("None open")}</span>
+                <span className="border-t border-border pt-2 text-[12px] text-muted-2">{t("None open")}</span>
               ) : (
-                <div className="flex flex-col gap-1.5">
-                  {athlete.injuries.map((i, n) => (
-                    <div key={n} className="flex items-center gap-2.5 rounded-lg bg-surface-2 px-3 py-2 text-[13px]">
-                      <span aria-hidden className={`size-2 shrink-0 rounded-full ${i.severity >= 4 ? "bg-miss" : "bg-warn"}`} />
-                      <span className="min-w-0 flex-1 font-medium">{i.label}</span>
-                      <span className="text-[12px] tabular-nums text-muted">
-                        {i.severity}/5 · {t("since {date}", { date: i.since })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <table className="sheet">
+                  <thead>
+                    <tr>
+                      <th>{t("Where")}</th>
+                      <th className="num">{t("Pain")}</th>
+                      <th className="num">{t("Since")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {athlete.injuries.map((i, n) => (
+                      <tr key={n}>
+                        <td>{i.label}</td>
+                        <td className={`num ${i.severity >= 4 ? "text-miss" : "text-warn"}`}>{i.severity}/5</td>
+                        <td className="num text-muted">{i.since}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </Panel>
 
@@ -558,76 +532,81 @@ function AthleteCard({ athlete }: { athlete: RosterEntry }) {
               aside={
                 !readOnly && (
                   <Link href={`/programming?athlete=${athlete.id}`} className="text-[12px] text-muted hover:text-accent">
-                    {t("Programming")} →
+                    {t("Programming")}
                   </Link>
                 )
               }
             >
               {athlete.programs.length === 0 ? (
-                <span className="text-[12px] text-muted-2">{t("No program yet")}</span>
+                <span className="border-t border-border pt-2 text-[12px] text-muted-2">{t("No program yet")}</span>
               ) : (
-                <div className="flex flex-col gap-2">
-                  {[...athlete.programs].reverse().map((p) => (
-                    <div
-                      key={p.id}
-                      className={`flex flex-col gap-1 rounded-lg border px-3 py-2.5 ${p.status === "active" ? "border-accent/40 bg-accent-soft/30" : "border-border"}`}
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`/programming?athlete=${athlete.id}&program=${p.id}`} className="text-[13px] font-semibold hover:text-accent">
-                          {p.name}
-                        </Link>
-                        {p.status && (
-                          <ProgramStatusBadge
-                            status={p.status}
-                            trained={p.trained}
-                            onSwitch={
-                              p.trained === null
-                                ? undefined
-                                : () => {
-                                    // A paused one takes over; the trained one hands over to another it overlaps.
-                                    const next = p.trained ? athlete.programs.find((x) => x.overlapping && x.id !== p.id)?.id : p.id;
-                                    if (next) patch({ activeProgramId: next });
-                                  }
-                            }
-                          />
-                        )}
-                        {p.firstPhaseId && (
-                          <a
-                            href={`/api/export?blockId=${p.firstPhaseId}&format=xlsx`}
-                            className="ml-auto rounded-md border border-border px-2 py-0.5 text-[11px] text-muted hover:border-accent hover:text-accent"
-                          >
-                            {t("Export")}
-                          </a>
-                        )}
-                      </div>
-                      <span className="text-[12px] text-muted">
-                        {p.dates ? `${p.dates} · ` : ""}
-                        {plural(p.phases, "{n} phase", "{n} phases")} · {plural(p.weeks, "{n} week", "{n} weeks")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <table className="sheet">
+                  <thead>
+                    <tr>
+                      <th>{t("Program")}</th>
+                      <th>{t("Dates")}</th>
+                      <th className="num">{t("Weeks")}</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...athlete.programs].reverse().map((p) => (
+                      <tr key={p.id} className={p.status === "active" ? "bg-accent/[0.06]" : ""}>
+                        <td>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <Link href={`/programming?athlete=${athlete.id}&program=${p.id}`} className="font-semibold hover:text-accent">
+                              {p.name}
+                            </Link>
+                            {p.status && (
+                              <ProgramStatusBadge
+                                status={p.status}
+                                trained={p.trained}
+                                onSwitch={
+                                  p.trained === null
+                                    ? undefined
+                                    : () => {
+                                        // A paused one takes over; the trained one hands over to another it overlaps.
+                                        const next = p.trained ? athlete.programs.find((x) => x.overlapping && x.id !== p.id)?.id : p.id;
+                                        if (next) patch({ activeProgramId: next });
+                                      }
+                                }
+                              />
+                            )}
+                          </span>
+                        </td>
+                        <td className="text-muted">{p.dates ?? ""}</td>
+                        <td className="num text-muted" title={plural(p.phases, "{n} phase", "{n} phases")}>
+                          {p.weeks}
+                        </td>
+                        <td className="num">
+                          {p.firstPhaseId && (
+                            <a href={`/api/export?blockId=${p.firstPhaseId}&format=xlsx`} className="text-[12px] text-muted hover:text-foreground">
+                              {t("Export")}
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </Panel>
 
-            <Panel title={t("Notes")} aside={<span className="text-[11px] text-muted-2">{t("Only you see this")}</span>}>
+            <Panel title={t("Notes")} hint={t("Only you see this")}>
               <NotesField value={athlete.notes} onCommit={(v) => patch({ notes: v })} />
             </Panel>
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-3 text-[12px] text-muted-2">
-          <span>
-            {plural(athlete.programs.length, "{n} program", "{n} programs")} · {plural(weeks, "{n} week planned", "{n} weeks planned")}
-          </span>
-          {own && <DeleteAthleteButton athlete={athlete} />}
-        </footer>
+        {own && (
+          <footer className="text-[12px]">
+            <DeleteAthleteButton athlete={athlete} />
+          </footer>
+        )}
       </fieldset>
     </div>
   );
 }
-
-const TONE = { ok: "bg-ok", warn: "bg-warn", miss: "bg-miss" } as const;
 
 /**
  * How far under the competition max this athlete trains variations, as a small sheet:
@@ -666,19 +645,19 @@ function VariationDropoffs({
     save(next);
   }
 
-  const cell = "border-b border-r border-border px-0.5";
-  const head = "border-b border-r border-border px-2 py-1 text-left text-[10px] font-normal tracking-[0.14em] text-muted-2";
+  const cell = "border-b border-line px-0.5";
+  const head = "h-[30px] border-b border-border px-2 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2";
 
   return (
-    <table data-variations className="w-full max-w-[340px] border-separate border-spacing-0 overflow-hidden rounded-lg border-l border-t border-border text-[12px]">
+    <table data-variations className="w-full max-w-[360px] border-collapse text-[13px]">
       <thead>
         <tr>
-          <th className={head}>{t("EXERCISE")}</th>
-          <th className={`${head} w-[80px] text-right`}>{t("% MAX")}</th>
+          <th className={head}>{t("Exercise")}</th>
+          <th className={`${head} w-[80px] text-right`}>{t("% max")}</th>
         </tr>
       </thead>
       <tbody>
-        <tr className="bg-surface-2">
+        <tr>
           <td className={`${cell} px-2 font-medium`}>{t("Default")}</td>
           <td className={cell}>
             <NumberInput
@@ -686,14 +665,14 @@ function VariationDropoffs({
               placeholder={String(fallback)}
               align="right"
               onCommit={(v) => patch({ variationPct: v })}
-              className="!text-[12px]"
+              className="!text-[13px]"
             />
           </td>
         </tr>
         {Object.entries(own).map(([name, pct]) => (
           <tr key={name}>
             <td className={cell}>
-              <ExerciseInput value={name} history={names} onCommit={(v) => rename(name, v)} className="!text-[12px]" />
+              <ExerciseInput value={name} history={names} onCommit={(v) => rename(name, v)} className="!text-[13px]" />
             </td>
             <td className={cell}>
               <NumberInput
@@ -705,7 +684,7 @@ function VariationDropoffs({
                   else next[name] = v;
                   save(next);
                 }}
-                className="!text-[12px]"
+                className="!text-[13px]"
               />
             </td>
           </tr>
@@ -725,7 +704,7 @@ function VariationDropoffs({
                 // The fresh blank row takes the caret, so a list goes in without the mouse.
                 setTimeout(() => document.querySelector<HTMLInputElement>(`[data-athlete="${athlete.id}"] [data-variations] tr:last-child input`)?.focus(), 50);
               }}
-              className="!text-[12px]"
+              className="!text-[13px]"
             />
           </td>
           <td className={`${cell} px-2 text-right text-muted-2`}>{base}</td>
@@ -758,7 +737,7 @@ function AthleteRpeChart({
     setOwn(table);
     patch({ rpeTable: table ? JSON.stringify(table) : null });
   };
-  const link = "rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted hover:border-accent hover:text-accent";
+  const link = "btn text-muted";
 
   if (!own) {
     return (
@@ -795,50 +774,52 @@ function RackHeights({ athleteId, racks }: { athleteId: string; racks: Record<st
     startTransition(() => {
       void setRack(athleteId, brand, patch);
     });
-  const cell = "rounded-lg border border-border bg-surface-2 hover:border-muted-2 focus-within:border-accent";
   const row = (brand: string, rack: Rack | null) => (
-    <div key={brand} className="grid grid-cols-[minmax(0,1fr)_repeat(3,52px)] items-center gap-2">
-      <span className="truncate text-[13px] font-medium">{brand}</span>
+    <tr key={brand}>
+      <td className="font-medium">{brand}</td>
       {(["squat", "bench", "safety"] as const).map((key) => (
-        <span key={key} className={cell}>
-          <TextInput value={rack?.[key] ?? null} placeholder="—" onCommit={(v) => save(brand, { [key]: v })} />
-        </span>
+        <td key={key} className="w-[72px] !px-0.5">
+          <TextInput value={rack?.[key] ?? null} onCommit={(v) => save(brand, { [key]: v })} />
+        </td>
       ))}
-    </div>
+    </tr>
   );
 
   return (
-    <div className="mt-4 border-t border-border pt-3">
-      <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_repeat(3,52px)] gap-2 text-[11px] text-muted-2">
-        <span className="text-[13px] text-muted">{t("Rack heights")}</span>
-        <span>{t("Squat")}</span>
-        <span>{t("Bench")}</span>
-        <span>{t("Safeties")}</span>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        {brands.map((b) => row(b, racks[b]))}
-        {adding !== null && !brands.includes(adding) && adding.trim() !== "" && row(adding.trim(), null)}
-      </div>
-      {brands.length === 0 && adding === null && (
-        <p className="text-[12px] text-muted-2">{t("None yet. Name a meet's rack brand on its Road tab, or add one here.")}</p>
-      )}
-      <div className="mt-2 w-48 rounded-lg border border-dashed border-border">
-        <TextInput value={null} placeholder={t("+ Add a rack brand")} onCommit={(v) => setAdding(v?.trim() || null)} />
-      </div>
+    <div className="mt-5 flex flex-col gap-1">
+      <h3 className="text-[13px] font-semibold">{t("Rack heights")}</h3>
+      <table className="sheet">
+        <thead>
+          <tr>
+            <th>{t("Rack")}</th>
+            <th>{t("Squat")}</th>
+            <th>{t("Bench")}</th>
+            <th>{t("Safeties")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {brands.map((b) => row(b, racks[b]))}
+          {adding !== null && !brands.includes(adding) && adding.trim() !== "" && row(adding.trim(), null)}
+          <tr>
+            <td colSpan={4} className="!px-0.5">
+              <TextInput value={null} placeholder={t("+ Add a rack brand")} onCommit={(v) => setAdding(v?.trim() || null)} />
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 }
 
 function DivisionToggle({ sex, onChange }: { sex: string | null; onChange: (sex: "M" | "F" | null) => void }) {
   return (
-    <div className="flex w-fit shrink-0 overflow-hidden rounded-full border border-border text-[11px]">
+    <div className="seg w-fit shrink-0">
       {(["M", "F"] as const).map((s) => (
         <button
           key={s}
           type="button"
           aria-pressed={s === sex}
           onClick={() => onChange(s === sex ? null : s)}
-          className={`px-2.5 py-1 ${s === sex ? "bg-accent-soft font-medium text-accent" : "text-muted-2 hover:text-foreground"}`}
         >
           {s === "M" ? t("Men") : t("Women")}
         </button>
@@ -855,17 +836,13 @@ function UnitToggle({
   onChange: (u: AthleteData["unit"]) => void;
 }) {
   return (
-    <div className="flex shrink-0 overflow-hidden rounded-full border border-border text-[11px]">
+    <div className="seg shrink-0">
       {(["KG", "LB"] as const).map((u) => (
         <button
           key={u}
           type="button"
+          aria-pressed={u === unit}
           onClick={() => u !== unit && onChange(u)}
-          className={`px-2.5 py-1 ${
-            u === unit
-              ? "bg-accent-soft font-medium text-accent"
-              : "text-muted-2 hover:text-foreground"
-          }`}
         >
           {u.toLowerCase()}
         </button>
@@ -883,16 +860,16 @@ function DeleteAthleteButton({ athlete }: { athlete: RosterEntry }) {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="ml-auto rounded-lg border border-border px-3 py-1.5 text-[12px] text-muted-2 hover:border-accent hover:text-accent"
+        className="text-[12px] text-muted-2 hover:text-miss"
       >
-        {t("Remove")}
+        {t("Remove athlete")}
       </button>
     );
   }
 
   return (
-    <div className="ml-auto flex items-center gap-2">
-      <span className="text-[11px] text-muted">
+    <div className="flex items-center gap-2">
+      <span className="text-[12px] text-muted">
         {t(athlete.programs.length === 1 ? "Delete {name} and {n} program?" : "Delete {name} and {n} programs?", { name: athlete.name, n: athlete.programs.length })}
       </span>
       <button
@@ -968,8 +945,8 @@ export function NewAthleteButton({
         onClick={() => setOpen((o) => !o)}
         className={
           compact
-            ? "w-full rounded-lg border border-dashed border-border px-3 py-2 text-left text-[12px] text-muted-2 hover:border-accent hover:text-accent"
-            : "rounded-lg bg-accent px-3 py-2 text-[12px] font-medium text-white hover:opacity-90"
+            ? "w-full rounded-[4px] border border-dashed border-border px-3 py-2 text-left text-[12px] text-muted-2 hover:border-accent hover:text-accent"
+            : "btn-pri"
         }
       >
         {t("+ Add athlete")}
@@ -978,11 +955,11 @@ export function NewAthleteButton({
       {open && (
         <div
           onKeyDown={formKeys(submit, () => setOpen(false), pending)}
-          className={`absolute top-full z-40 mt-2 w-[268px] rounded-lg border border-border bg-surface-2 p-3 text-left shadow-xl shadow-black/50 ${
+          className={`absolute top-full z-40 mt-2 w-[268px] rounded-[4px] border border-border bg-surface-2 p-3 text-left shadow-xl shadow-black/50 ${
             compact ? "left-0" : "right-0"
           }`}
         >
-          <div className="text-[11px] tracking-[0.14em] text-muted-2">{t("NEW ATHLETE")}</div>
+          <div className="text-[12px] text-muted-2">{t("New athlete")}</div>
 
           <input
             autoFocus

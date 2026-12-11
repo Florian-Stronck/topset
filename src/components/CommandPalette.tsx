@@ -275,7 +275,7 @@ export function CommandPalette({
         {recording && (
           <div className="border-b border-border bg-surface-3 px-4 py-2 text-[12px] text-accent">
             {recorder.strokes.length > 0
-              ? t("{keys} — a second key makes a chord, Enter saves", { keys: label(recorder.strokes.join(" ")) })
+              ? t("{keys}. A second key makes a chord, Enter saves", { keys: label(recorder.strokes.join(" ")) })
               : t("Press the keys for “{name}”. Esc cancels.", { name: recording.title })}
           </div>
         )}

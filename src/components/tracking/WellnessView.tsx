@@ -117,7 +117,7 @@ export function WellnessView({
     <div className="mt-5 space-y-5">
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard
-          title={t("READINESS")}
+          title={t("Readiness")}
           note={t("scale answers averaged, 1–5")}
           controls={
             <>
@@ -155,7 +155,7 @@ export function WellnessView({
           </div>
         </ChartCard>
 
-        <ChartCard title={t("READINESS VS HOW HEAVY IT FELT")} note={t("bars: readiness · line: RPE against plan")}>
+        <ChartCard title={t("Readiness vs how heavy it felt")} note={t("bars: readiness · line: RPE against plan")}>
           <LineChart
             categories={days}
             xLabelEvery={every}
@@ -175,15 +175,10 @@ export function WellnessView({
 
       <div>
         <div className="mb-2 flex justify-end">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={prefs.lowOnly}
-            onClick={() => setTrackingPref({ lowOnly: !prefs.lowOnly })}
-            className={`rounded-full border px-2.5 py-1 text-[11px] ${prefs.lowOnly ? "border-warn/60 text-warn" : "border-border text-muted hover:text-foreground"}`}
-          >
+          <label className="flex items-center gap-1.5 text-[12px] text-muted hover:text-foreground">
+            <input type="checkbox" checked={prefs.lowOnly} onChange={(e) => setTrackingPref({ lowOnly: e.target.checked })} className="size-3.5 accent-[var(--accent)]" />
             {t("Only low-readiness days")}
-          </button>
+          </label>
         </div>
         <CheckinPanel
           questions={questions}

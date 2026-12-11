@@ -130,14 +130,14 @@ export function AddAthletesDialog({
             <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="size-4 accent-[var(--accent)]" />
             {t("Show on their phones")}
           </label>
-          <button type="button" onClick={onClose} className="rounded-lg border border-border px-3 py-1.5 text-[12px] text-muted hover:text-foreground">
+          <button type="button" onClick={onClose} className="rounded-[4px] border border-border px-3 py-1.5 text-[12px] text-muted hover:text-foreground">
             {t("Cancel")}
           </button>
           <button
             type="button"
             disabled={ids.length === 0 || pending}
             onClick={add}
-            className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-60"
+            className="rounded-[4px] bg-accent px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-60"
           >
             {t("Add {n} athletes", { n: ids.length })}
           </button>

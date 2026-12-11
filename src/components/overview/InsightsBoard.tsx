@@ -17,8 +17,7 @@ export type Note = { athlete: string; day: string; text: string };
 type Shown = Suggestion & { athlete: string; href: string; unit: string; phaseId: string | null; onPhase: boolean };
 
 const TONE = { ok: "text-ok", warn: "text-warn", plain: "text-muted", miss: "text-miss" } as const;
-const DOT = { ok: "bg-ok", warn: "bg-warn", miss: "bg-miss" } as const;
-const card = "rounded-xl border border-border bg-surface";
+const card = "border-t border-border";
 
 function Spark({ values, tone }: { values: (number | null)[]; tone: string }) {
   const v = values.filter((x): x is number => x !== null);
@@ -86,54 +85,59 @@ export function InsightsBoard({
 
   return (
     <div className="mt-5 flex flex-col gap-5">
-      <section aria-label={t("This week")} className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2.5">
-        {kpis.map((k) => (
-          <div key={k.label} className={`${card} flex flex-col gap-1.5 px-4 py-3.5`}>
-            <span className="text-[10.5px] tracking-[0.14em] text-muted-2">{k.label}</span>
-            <span className="flex items-end justify-between gap-2">
-              <span className="text-[24px] font-semibold tabular-nums">{k.value}</span>
-              <Spark values={k.values} tone={TONE[k.tone]} />
-            </span>
-            <span className={`text-[11.5px] ${TONE[k.tone]}`}>{k.delta}</span>
-          </div>
-        ))}
+      <section aria-labelledby="insights-week">
+        <h2 id="insights-week" className="mb-1 text-[14px] font-semibold">
+          {t("This week")}
+        </h2>
+        <table className="sheet max-w-[720px]">
+          <tbody>
+            {kpis.map((k) => (
+              <tr key={k.label}>
+                <td className="w-[180px]">{k.label}</td>
+                <td className="num w-[80px] font-semibold">{k.value}</td>
+                <td className="w-[90px]">
+                  <Spark values={k.values} tone={TONE[k.tone]} />
+                </td>
+                <td className={`text-[12px] ${TONE[k.tone]}`}>{k.delta}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
         <section aria-label={t("Suggestions")} className="flex min-w-0 flex-col gap-2.5">
-          <h2 className="text-[11px] font-medium tracking-[0.16em] text-muted-2">
-            {t("SUGGESTIONS")} · {shown.length}
-            <span className="ml-2 tracking-normal">{t("worked out from logs and check-ins")}</span>
+          <h2 className="text-[14px] font-semibold">
+            {t("Suggestions")} <span className="font-normal text-muted-2">{shown.length}</span>
           </h2>
-          {shown.length === 0 && <p className={`${card} px-4 py-6 text-center text-[12px] text-muted-2`}>{t("Nothing stands out this week.")}</p>}
+          {shown.length === 0 && <p className="py-6 text-[12px] text-muted-2">{t("Nothing stands out this week.")}</p>}
           {shown.map((s) => (
-            <article key={s.key} className={`${card} flex flex-col gap-2.5 px-4 py-3.5`}>
+            <article key={s.key} className={`${card} flex flex-col gap-2.5 py-3`}>
               <div className="flex items-baseline gap-2.5">
-                <span aria-hidden className={`size-2 shrink-0 rounded-full ${DOT[s.tone]}`} />
                 <span className="flex-1 text-[14px] font-semibold leading-snug">{s.title}</span>
               </div>
-              <p className="ml-[18px] text-[12.5px] leading-relaxed text-muted">{s.why}</p>
-              <div className="ml-[18px] flex flex-wrap gap-1.5">
+              <p className="text-[12.5px] leading-relaxed text-muted">{s.why}</p>
+              <div className="flex flex-wrap gap-1.5">
                 {s.max ? (
                   <button
                     type="button"
                     disabled={pending}
                     onClick={() => apply(s)}
-                    className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    className="btn-pri disabled:opacity-50"
                   >
                     {t("Use {n} {u}", { n: s.max.value, u: s.unit })}
                   </button>
                 ) : (
-                  <Link href={s.href} className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90">
+                  <Link href={s.href} className="btn-pri">
                     {t("Open programming")}
                   </Link>
                 )}
                 {s.max && (
-                  <Link href={s.href} className="rounded-lg border border-border px-3 py-1.5 text-[12px] text-muted hover:border-accent hover:text-accent">
+                  <Link href={s.href} className="btn text-muted">
                     {t("See the sets")}
                   </Link>
                 )}
-                <button type="button" onClick={() => dismiss(s)} className="rounded-lg px-2.5 py-1.5 text-[12px] text-muted-2 hover:text-foreground">
+                <button type="button" onClick={() => dismiss(s)} className="px-2.5 py-1 text-[12px] text-muted-2 hover:text-foreground">
                   {t("Dismiss")}
                 </button>
               </div>
@@ -142,10 +146,10 @@ export function InsightsBoard({
         </section>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <section aria-label={t("e1RM change")} className={`${card} flex flex-col gap-3 p-4`}>
+          <section aria-label={t("e1RM change")} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[11px] font-medium tracking-[0.16em] text-muted-2">{t("e1RM, LAST 4 WEEKS")}</h2>
-              <div role="tablist" aria-label={t("Lift")} className="flex rounded-lg border border-border p-0.5 text-[11.5px]">
+              <h2 className="text-[14px] font-semibold">{t("e1RM, last 4 weeks")}</h2>
+              <div role="tablist" aria-label={t("Lift")} className="seg">
                 {LIFT_ORDER.map((l) => (
                   <button
                     key={l}
@@ -153,7 +157,6 @@ export function InsightsBoard({
                     role="tab"
                     aria-selected={lift === l}
                     onClick={() => setLift(l)}
-                    className={`rounded-md px-2.5 py-0.5 ${lift === l ? "bg-surface-3 text-foreground" : "text-muted hover:text-foreground"}`}
                   >
                     {t(LIFT_LABEL[l])}
                   </button>
@@ -161,17 +164,17 @@ export function InsightsBoard({
               </div>
             </div>
             {bars.length === 0 ? (
-              <p className="py-4 text-center text-[12px] text-muted-2">{t("Not enough logged to compare yet.")}</p>
+              <p className="py-4 text-[12px] text-muted-2">{t("Not enough logged to compare yet.")}</p>
             ) : (
               <ul className="flex flex-col gap-1.5">
                 {bars.map((b) => (
                   <li key={b.name} className="grid grid-cols-[96px_1fr_1fr_52px] items-center text-[12px]">
                     <span className="truncate text-muted">{b.name}</span>
                     <span className="flex h-3 justify-end border-r border-border">
-                      {b.change < 0 && <span className="rounded-l-[3px] bg-miss" style={{ width: `${(Math.abs(b.change) / scale) * 100}%` }} />}
+                      {b.change < 0 && <span className="bg-miss/70" style={{ width: `${(Math.abs(b.change) / scale) * 100}%` }} />}
                     </span>
                     <span className="flex h-3">
-                      {b.change > 0 && <span className="rounded-r-[3px] bg-ok" style={{ width: `${(b.change / scale) * 100}%` }} />}
+                      {b.change > 0 && <span className="bg-ok/70" style={{ width: `${(b.change / scale) * 100}%` }} />}
                     </span>
                     <span className={`text-right tabular-nums ${b.change < 0 ? "text-miss" : "text-muted"}`}>
                       {b.change > 0 ? "+" : ""}
@@ -181,17 +184,16 @@ export function InsightsBoard({
                 ))}
               </ul>
             )}
-            <p className="text-[11px] text-muted-2">{t("Best estimate of the last 4 weeks against the 4 before.")}</p>
           </section>
 
-          <section aria-label={t("From check-ins")} className={`${card} flex flex-col gap-2.5 p-4`}>
-            <h2 className="text-[11px] font-medium tracking-[0.16em] text-muted-2">{t("FROM CHECK-INS THIS WEEK")}</h2>
+          <section aria-label={t("From check-ins")} className="flex flex-col gap-1">
+            <h2 className="text-[14px] font-semibold">{t("From check-ins this week")}</h2>
             {notes.length === 0 && <p className="text-[12px] text-muted-2">{t("No notes written this week.")}</p>}
             {notes.map((n, i) => (
-              <blockquote key={i} className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] leading-relaxed">
+              <blockquote key={i} className="border-b border-line py-2 text-[12.5px] leading-relaxed">
                 “{n.text}”
                 <span className="mt-0.5 block text-[11px] text-muted-2">
-                  {n.athlete} · {formatDate(n.day)}
+                  {n.athlete}, {formatDate(n.day)}
                 </span>
               </blockquote>
             ))}

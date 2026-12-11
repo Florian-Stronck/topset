@@ -86,7 +86,7 @@ export function ChartBoard({
       </div>
 
       {tab.charts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
+        <div className="border-t border-line px-6 py-12 text-center">
           <div className="text-[13px]">{t("No charts on this tab yet.")}</div>
           <div className="mt-1 text-[12px] text-muted">{t("Take one from the library, or build your own from anything Tracking records.")}</div>
         </div>

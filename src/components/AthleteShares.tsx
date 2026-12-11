@@ -55,7 +55,7 @@ export function ShareButton({
         type="button"
         onClick={() => setOpen((o) => !o)}
         title={t("Let another coach see or work on {name}", { name })}
-        className={`rounded-lg border px-3 py-1.5 text-[12px] hover:border-accent hover:text-accent ${
+        className={`rounded-[4px] border px-3 py-1.5 text-[12px] hover:border-accent hover:text-accent ${
           sharedWith.length ? "border-border text-muted" : "border-dashed border-border text-muted-2"
         }`}
       >
@@ -156,7 +156,7 @@ export function ShareDialog({
         )}
 
         {made ? (
-          <div className="mt-3 rounded-lg border border-border bg-surface px-3 py-2.5">
+          <div className="mt-3 rounded-[4px] border border-border bg-surface px-3 py-2.5">
             <div className="flex items-center gap-2">
               <code className="flex-1 font-mono text-[15px] tracking-wider">{made.code}</code>
               <button
@@ -203,7 +203,7 @@ export function ShareDialog({
               type="button"
               disabled={pending}
               onClick={makeCode}
-              className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-60"
+              className="rounded-[4px] bg-accent px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-60"
             >
               {t("Make a code")}
             </button>
@@ -212,7 +212,7 @@ export function ShareDialog({
 
         {codes && codes.length > 0 && (
           <div className="mt-3 border-t border-border pt-2">
-            <div className="text-[10px] tracking-[0.14em] text-muted-2">{t("OPEN CODES")}</div>
+            <div className="text-[12px] text-muted-2">{t("Open codes")}</div>
             {codes.map((c) => (
               <div key={c.code} className="mt-1 flex items-center gap-2 text-[11px] text-muted">
                 <code className="font-mono text-foreground">{c.code}</code>
@@ -254,7 +254,7 @@ export function EnterShareCode({ initiallyOpen = false }: { initiallyOpen?: bool
         ref={anchor}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="rounded-lg border border-border px-3 py-2 text-[12px] text-muted hover:border-accent hover:text-accent"
+        className="btn text-muted"
       >
         {t("Enter share code")}
       </button>
@@ -281,7 +281,6 @@ export function ShareCodeDialog({ open, onClose, anchorRef }: { open: boolean; o
   return (
       <Popover open={open} onClose={onClose} anchorRef={anchorRef} width={280}>
         <div className="text-[13px] font-semibold">{t("Enter share code")}</div>
-        <p className="mt-1 text-[11px] text-muted">{t("From the coach who shares an athlete with you.")}</p>
         <div className="mt-2.5 flex gap-1.5" onKeyDown={formKeys(submit, onClose, pending)}>
           <input
             autoFocus

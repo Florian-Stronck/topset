@@ -36,7 +36,6 @@ export function TrackingShell({
   programs,
   phases,
   block,
-  programName,
   hasLink,
   unreviewed,
   children,
@@ -252,15 +251,14 @@ export function TrackingShell({
 
   return (
     <main className="min-w-0 flex-1 overflow-auto">
-      <div style={{ maxWidth: SHELL_MAX_WIDTH }} className="mx-auto w-full px-6 py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">{t("Tracking")}</h1>
-            <div className="mt-1 flex items-center gap-1">
+      <div style={{ maxWidth: SHELL_MAX_WIDTH }} className="mx-auto w-full px-7 py-[22px]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3">
+            <h1 className="text-[20px] font-semibold">{t("Tracking")}</h1>
+            <div className="flex items-center gap-1">
               <AthleteStep to={neighbours.prev} dir="left" href={(id) => `/tracking?athlete=${id}${view === "review" ? "" : `&view=${view}`}`} />
-              <span className="text-[13px] font-medium">{athlete.name}</span>
+              <span className="text-[13px] text-muted">{athlete.name}</span>
               <AthleteStep to={neighbours.next} dir="right" href={(id) => `/tracking?athlete=${id}${view === "review" ? "" : `&view=${view}`}`} />
-              {programName && <span className="ml-1 text-[12px] text-muted">{programName}</span>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -268,11 +266,8 @@ export function TrackingShell({
               type="button"
               onClick={refresh}
               title={autoSync ? t("Refreshes on its own. Click to refresh now.") : t("Load what the athlete logged since this page opened")}
-              className="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[11px] text-muted-2 hover:text-accent"
+              className="px-2 py-1 text-[12px] text-muted-2 hover:text-foreground"
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
-              </svg>
               {ago === null ? (autoSync ? t("Refreshes on its own") : t("Refresh")) : ago < 1 ? t("Updated just now") : t("Updated {n} min ago", { n: ago })}
             </button>
             {programs.length > 0 && block && (
@@ -281,7 +276,7 @@ export function TrackingShell({
                 value={block.programId}
                 options={programs.filter((p) => p.firstPhaseId).map((p) => ({ value: p.id, label: p.name }))}
                 minWidth={200}
-                className="rounded-full border border-border bg-surface px-3 py-1.5 text-[12px] hover:border-accent"
+                className="field flex items-center hover:border-muted-2"
                 onChange={(id) => {
                   const next = programs.find((p) => p.id === id);
                   if (next?.firstPhaseId) router.push(href({ block: next.firstPhaseId, week: null }));
@@ -294,14 +289,14 @@ export function TrackingShell({
                 value={block.id}
                 options={phases.map((p) => ({ value: p.id, label: p.phase }))}
                 minWidth={200}
-                className="rounded-full border border-border bg-surface px-3 py-1.5 text-[12px] hover:border-accent"
+                className="field flex items-center hover:border-muted-2"
                 onChange={(id) => router.push(href({ block: id, week: null }))}
               />
             )}
             {block && (
               <Link
                 href={`/programming?athlete=${athlete.id}&phase=${block.id}`}
-                className="rounded-full border border-border px-3 py-1.5 text-[12px] text-muted hover:border-accent hover:text-accent"
+                className="btn"
               >
                 {t("Programming")}
               </Link>
@@ -309,7 +304,7 @@ export function TrackingShell({
           </div>
         </div>
 
-        <nav data-tour="tracking-views" role="tablist" aria-label={t("Tracking view")} className="mt-5 flex gap-1 border-b border-border">
+        <nav data-tour="tracking-views" role="tablist" aria-label={t("Tracking view")} className="mt-4 flex gap-[22px] border-b border-line">
           {VIEWS.map((v) => {
             const on = v.id === view;
             return (
@@ -319,18 +314,15 @@ export function TrackingShell({
                 aria-selected={on}
                 href={href({ view: v.id })}
                 scroll={false}
-                className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2 pt-1 text-[13px] ${
+                className={`-mb-px flex items-baseline gap-1.5 border-b-2 py-2 text-[13px] ${
                   on ? "border-accent font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
                 }`}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d={v.icon} />
-                </svg>
                 {t(v.label)}
                 {v.id === "review" && unreviewed > 0 && (
                   <span
                     title={t("Sessions to review in this phase")}
-                    className="rounded-full bg-accent-soft px-1.5 text-[10px] font-semibold tabular-nums text-accent"
+                    className="tabular-nums text-accent"
                   >
                     {unreviewed}
                   </span>
@@ -354,7 +346,7 @@ export function TrackingShell({
                     if (e.key === "Enter") rename(tab.id, e.currentTarget.value);
                     if (e.key === "Escape") setRenaming(null);
                   }}
-                  className="-mb-px w-32 border-b-2 border-accent bg-transparent px-3 pb-2 pt-1 text-[13px] outline-none"
+                  className="-mb-px w-32 border-b-2 border-accent bg-transparent py-2 text-[13px] outline-none"
                 />
               );
             }
@@ -376,13 +368,10 @@ export function TrackingShell({
                     }
                   }}
                   title={t("Double-click or F2 to rename")}
-                  className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2 pt-1 text-[13px] ${
+                  className={`-mb-px flex items-baseline gap-1.5 border-b-2 py-2 text-[13px] ${
                     on ? "border-accent font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
                   }`}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-                  </svg>
                   {tab.name}
                 </Link>
                 {on && (
@@ -391,13 +380,13 @@ export function TrackingShell({
                     aria-label={t("Tab options")}
                     aria-expanded={menu}
                     onClick={() => setMenu((m) => !m)}
-                    className="-ml-2 mb-1 grid size-5 place-items-center rounded-full text-muted-2 hover:bg-surface-2 hover:text-foreground"
+                    className="ml-1 grid size-5 place-items-center text-muted-2 hover:text-foreground"
                   >
                     ⋯
                   </button>
                 )}
                 {on && menu && (
-                  <div className="absolute left-0 top-full z-30 mt-1 w-56 rounded-xl border border-border bg-surface p-1 text-[12px] shadow-xl" onMouseLeave={() => setMenu(false)}>
+                  <div className="absolute left-0 top-full z-30 mt-1 w-56 rounded-[4px] border border-border bg-surface p-1 text-[12px] shadow-xl" onMouseLeave={() => setMenu(false)}>
                     {[
                       { label: t("Rename"), run: () => setRenaming(tab.id) },
                       { label: t("Move left"), run: () => moveTab(tab.id, -1) },
@@ -414,7 +403,7 @@ export function TrackingShell({
                           setMenu(false);
                           item.run();
                         }}
-                        className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface-2"
+                        className="block w-full rounded-[3px] px-2.5 py-1.5 text-left hover:bg-surface-2"
                       >
                         {item.label}
                       </button>
@@ -429,13 +418,13 @@ export function TrackingShell({
             onClick={newTab}
             title={t("New chart tab")}
             aria-label={t("New chart tab")}
-            className="mb-1 ml-1 grid size-6 place-items-center self-center rounded-full text-muted-2 hover:bg-surface-2 hover:text-accent"
+            className="py-2 text-[13px] text-muted-2 hover:text-foreground"
           >
             +
           </button>
-          {charts.own && <span className="self-center pb-1 text-[11px] text-muted-2">{t("Own tabs for {name}", { name: athlete.name })}</span>}
+          {charts.own && <span className="self-center text-[12px] text-muted-2">{t("Own tabs for {name}", { name: athlete.name })}</span>}
           {!hasLink && (
-            <span className="ml-auto self-center pb-1 text-[11px] text-muted-2">{t("No check-in link yet — nothing will come in from the phone.")}</span>
+            <span className="ml-auto self-center text-[12px] text-warn">{t("No check-in link yet, so nothing will come in from the phone.")}</span>
           )}
         </nav>
 

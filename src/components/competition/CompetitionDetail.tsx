@@ -71,11 +71,11 @@ export function CompetitionDetail(props: CompetitionDetailData) {
           <button
             type="button"
             onClick={() => setEditing((e) => !e)}
-            className="rounded-lg border border-border px-3 py-1.5 text-[12px] text-muted hover:border-muted-2 hover:text-foreground"
+            className="rounded-[4px] border border-border px-3 py-1.5 text-[12px] text-muted hover:border-muted-2 hover:text-foreground"
           >
             {t("Edit details")}
           </button>
-          <button type="button" onClick={() => setAdding(true)} className="rounded-lg bg-accent px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90">
+          <button type="button" onClick={() => setAdding(true)} className="btn-pri">
             {t("+ Add athletes")}
           </button>
         </header>
@@ -93,8 +93,8 @@ export function CompetitionDetail(props: CompetitionDetailData) {
 
         <dl className="mt-5 grid gap-2 sm:grid-cols-4">
           {facts.map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-border bg-surface px-3 py-2.5">
-              <dt className="text-[11px] tracking-[0.14em] text-muted-2">{label.toUpperCase()}</dt>
+            <div key={label} className="border-t border-border px-3 py-2.5">
+              <dt className="text-[12px] text-muted-2">{label.toUpperCase()}</dt>
               <dd className="mt-1 text-[14px] font-medium">{value}</dd>
             </div>
           ))}
@@ -102,15 +102,15 @@ export function CompetitionDetail(props: CompetitionDetailData) {
 
         <h2 className="mt-6 text-[13px] font-semibold">{t("Entered athletes · {n}", { n: entries.length })}</h2>
         {entries.length === 0 ? (
-          <div className="mt-2 rounded-xl border border-dashed border-border px-6 py-10 text-center text-[13px] text-muted">{t("Nobody is entered yet.")}</div>
+          <div className="mt-2 border-t border-line px-6 py-10 text-center text-[13px] text-muted">{t("Nobody is entered yet.")}</div>
         ) : (
           <Roster entries={entries} />
         )}
 
         <div className="flex justify-end pb-10 pt-6">
           {deleting ? (
-            <div className="flex items-center gap-2 rounded-full border border-accent/50 bg-surface px-3 py-1.5">
-              <span className="text-[11px] text-muted">{t("Delete “{name}” and its attempts?", { name: c.name })}</span>
+            <div className="flex items-center gap-2">
+              <span className="text-[12px] text-muted">{t("Delete “{name}” and its attempts?", { name: c.name })}</span>
               <button
                 type="button"
                 onClick={() =>
@@ -119,7 +119,7 @@ export function CompetitionDetail(props: CompetitionDetailData) {
                     router.push("/competition");
                   })
                 }
-                className="rounded bg-accent px-2 py-0.5 text-[11px] font-medium text-white"
+                className="btn-pri"
               >
                 {t("Delete")}
               </button>
@@ -151,20 +151,19 @@ export function CompetitionDetail(props: CompetitionDetailData) {
 }
 
 function Roster({ entries }: { entries: Entry[] }) {
-  const th = "px-3 py-2 text-left text-[11px] font-normal tracking-[0.14em] text-muted-2";
-  return (
-    <div className="mt-2 overflow-x-auto rounded-xl border border-border bg-surface">
-      <table className="w-full text-[12.5px]">
+    return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="sheet">
         <thead>
-          <tr className="border-b border-border">
-            <th className={th}>{t("ATHLETE")}</th>
-            <th className={th}>{t("CLASS")}</th>
-            <th className={th}>{t("SESSION / FLIGHT")}</th>
-            <th className={th}>{t("OPENERS S / B / D")}</th>
-            <th className={th}>{t("GOAL TOTAL")}</th>
-            <th className={th}>{t("BODY WT")}</th>
-            <th className={th}>{t("CHECKLIST")}</th>
-            <th className={th} />
+          <tr>
+            <th>{t("Athlete")}</th>
+            <th>{t("Class")}</th>
+            <th>{t("Session / flight")}</th>
+            <th>{t("Openers s / b / d")}</th>
+            <th>{t("Goal total")}</th>
+            <th>{t("Body wt")}</th>
+            <th>{t("Checklist")}</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -173,33 +172,25 @@ function Roster({ entries }: { entries: Entry[] }) {
             const unit = e.athlete.unit === "LB" ? "lb" : "kg";
             const href = competitionHref(e.athlete.id, e.meetId);
             return (
-              <tr key={e.meetId} className="border-b border-border last:border-0">
-                <td className="px-3 py-2">
-                  <Link href={href} className="flex items-center gap-2 font-medium hover:text-accent">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent">
-                      {e.athlete.name.slice(0, 1).toUpperCase()}
-                    </span>
+              <tr key={e.meetId}>
+                <td>
+                  <Link href={href} className="font-medium hover:text-accent">
                     {e.athlete.name}
                   </Link>
                 </td>
-                <td className="px-3 py-2 text-muted">{e.weightClass ?? "—"}</td>
-                <td className="px-3 py-2 text-muted">{e.session ?? "—"}</td>
-                <td className="px-3 py-2 tabular-nums">
-                  <span className="flex items-center gap-2">
-                    <span
-                      role="img"
-                      aria-label={t("{n} of 3 openers set", { n: set })}
-                      className={`size-2 shrink-0 rounded-full ${set === 3 ? "bg-ok" : set > 0 ? "bg-warn" : "bg-muted-2"}`}
-                    />
-                    {MEET_LIFTS.map((l) => e.openers[l] ?? "—").join(" / ")}
+                <td className="text-muted">{e.weightClass ?? ""}</td>
+                <td className="text-muted">{e.session ?? ""}</td>
+                <td>
+                  <span title={t("{n} of 3 openers set", { n: set })} className={set === 3 ? "" : "text-warn"}>
+                    {set > 0 ? MEET_LIFTS.map((l) => e.openers[l] ?? "–").join(" / ") : ""}
                   </span>
                 </td>
-                <td className="px-3 py-2 tabular-nums text-muted">{e.goal !== null ? `${e.goal} ${unit}` : "—"}</td>
-                <td className="px-3 py-2 tabular-nums text-muted">{e.bodyweight !== null ? `${e.bodyweight} ${unit}` : "—"}</td>
-                <td className="px-3 py-2 tabular-nums text-muted">{e.tasksTotal > 0 ? `${e.tasksDone}/${e.tasksTotal}` : "—"}</td>
-                <td className="px-3 py-2 text-right">
+                <td className="text-muted">{e.goal !== null ? `${e.goal} ${unit}` : ""}</td>
+                <td className="text-muted">{e.bodyweight !== null ? `${e.bodyweight} ${unit}` : ""}</td>
+                <td className="text-muted">{e.tasksTotal > 0 ? `${e.tasksDone}/${e.tasksTotal}` : ""}</td>
+                <td className="num">
                   <Link href={href} className="text-accent hover:underline" aria-label={t("Open {name}'s attempts", { name: e.athlete.name })}>
-                    {t("Attempts →")}
+                    {t("Attempts")}
                   </Link>
                 </td>
               </tr>
@@ -241,7 +232,7 @@ function EditForm({ c, onDone, onCancel }: { c: CompetitionDetailData["competiti
   );
 
   return (
-    <div onKeyDown={formKeys(save, onCancel, pending)} className="mt-4 rounded-xl border border-border bg-surface-2 p-3">
+    <div onKeyDown={formKeys(save, onCancel, pending)} className="mt-4 border-t border-border">
       <div className="grid gap-2 sm:grid-cols-4">
         {label(t("Name"), <input autoFocus value={f.name} onChange={set("name")} className={FIELD} />)}
         {label(t("Date"), <input type="date" value={f.date} onChange={set("date")} className={FIELD} />)}

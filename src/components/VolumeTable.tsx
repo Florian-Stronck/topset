@@ -31,19 +31,19 @@ export function VolumeTable({ block, activeWeek }: { block: BlockData; activeWee
   return (
     <section className="mt-7">
       <div className="flex flex-wrap items-baseline gap-3">
-        <h2 className="text-[11px] tracking-[0.16em] text-muted-2">{t("WEEKLY SETS BY TARGET")}</h2>
+        <h2 className="text-[14px] font-semibold">{t("Weekly sets by target")}</h2>
         <span className="text-[11px] text-muted-2">
           {t("every set written, done under it · bench also counts for Chest, squat and deadlift for Legs")}
         </span>
       </div>
 
-      <div className="mt-2 overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="mt-2 overflow-x-auto border-t border-border">
         <table className="w-full text-[12px] tabular-nums">
-          <thead className="bg-surface-2 text-[10px] tracking-[0.14em] text-muted-2">
+          <thead className="text-[11px] uppercase tracking-[0.08em] text-muted-2">
             <tr>
               <th className="px-4 py-2 text-left font-normal">
                 <button type="button" onClick={() => sortBy({ by: "target" })} className="hover:text-foreground">
-                  {t("TARGET")}
+                  {t("Target")}
                   {arrow({ by: "target" })}
                 </button>
               </th>
@@ -57,7 +57,7 @@ export function VolumeTable({ block, activeWeek }: { block: BlockData; activeWee
               ))}
               <th className="px-4 py-2 text-right font-normal">
                 <button type="button" onClick={() => sortBy({ by: "total" })} className="hover:text-foreground">
-                  {t("TOTAL")}
+                  {t("Total")}
                   {arrow({ by: "total" })}
                 </button>
               </th>

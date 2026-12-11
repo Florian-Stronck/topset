@@ -31,6 +31,10 @@
   /* Small text on a tint of green or red: the fill colours, or darker where they'd be faint. */
   --ok-text: #3ecf8e;
   --cal-done-text: #e5484d;
+  /* The sheet style: row hairlines, segmented control track and its picked button. */
+  --line: #18181d;
+  --seg: #141418;
+  --seg-on: #24242b;
 }
 
 /* Light theme, picked per computer in Settings. */
@@ -58,6 +62,9 @@
   --cal-meeting: #6a3bc9;
   --ok-text: #0f6b50;
   --cal-done-text: #b8232f;
+  --line: #ebebf0;
+  --seg: #ececf1;
+  --seg-on: #ffffff;
   color-scheme: light;
 }
 
@@ -84,6 +91,9 @@
   --color-cal-meeting: var(--cal-meeting);
   --color-ok-text: var(--ok-text);
   --color-cal-done-text: var(--cal-done-text);
+  --color-line: var(--line);
+  --color-seg: var(--seg);
+  --color-seg-on: var(--seg-on);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -134,4 +144,109 @@ body {
 [data-range] [data-nav],
 [data-range] [data-nav] * {
   box-shadow: none !important;
+}
+
+/* Sheet style, shared by every coach page so they read like the programming grid: flat
+   tables with caps only in the header row, hairline rows, segmented controls, 4px buttons. */
+@layer components {
+.sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.sheet th {
+  height: 30px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+  white-space: nowrap;
+}
+.sheet td {
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.sheet .num {
+  text-align: right;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--seg);
+}
+.seg > button {
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.seg > button:hover {
+  color: var(--foreground);
+}
+.seg > button[aria-pressed="true"],
+.seg > button[aria-selected="true"] {
+  background: var(--seg-on);
+  color: var(--foreground);
+}
+.btn {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--foreground);
+}
+.btn:hover {
+  border-color: var(--muted-2);
+}
+.btn-pri {
+  border-radius: 4px;
+  padding: 5px 10px;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+}
+.btn-pri:hover {
+  opacity: 0.9;
+}
+.btn:disabled,
+.btn-pri:disabled {
+  opacity: 0.5;
+}
+.field {
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--background);
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--foreground);
+  outline: none;
+}
+.field:focus {
+  border-color: var(--accent);
+}
+.sheet kbd,
+.btn kbd,
+.btn-pri kbd {
+  margin-left: 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 4px;
+  font-family: inherit;
+  font-size: 10px;
+  color: var(--muted-2);
+}
+.btn-pri kbd {
+  border-color: rgb(255 255 255 / 0.4);
+  color: #fff;
+}
 }

@@ -7,7 +7,7 @@
 // one it carries is the Node-API build, which Electron loads as happily as Node does —
 // and keeping it there means the server resolves it beside itself rather than reaching
 // for a copy that only exists on the machine that built it.
-import { cp, rm, access, readdir, realpath } from "node:fs/promises";
+import { cp, rm, access, readdir, realpath, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const standalone = join(".next", "standalone");
@@ -57,11 +57,25 @@ const UNUSED = [
   /better-sqlite3[^\\/]*[\\/]prebuilds[\\/](?!win32-x64\.node$)./,
 ];
 
+// better-sqlite3 is the exception: a copy under the alias would be a second SQLite in the
+// server, beside the one Prisma loads from node_modules. Two SQLites on one database file
+// is a known way to corrupt it, so the alias only hands over to the traced copy.
+const SHIMMED = /^better-sqlite3-[0-9a-f]+$/;
+
 async function unlinkAliases(dir) {
   if (!(await exists(dir))) return;
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isSymbolicLink()) {
+    if (entry.isSymbolicLink() && SHIMMED.test(entry.name)) {
+      if (!(await exists(join(standalone, "node_modules", "better-sqlite3", "package.json")))) {
+        console.error("The build has no node_modules/better-sqlite3 for the alias to hand over to.");
+        process.exit(1);
+      }
+      await rm(path, { recursive: true, force: true });
+      await mkdir(path);
+      await writeFile(join(path, "package.json"), JSON.stringify({ name: entry.name, main: "index.js" }));
+      await writeFile(join(path, "index.js"), `module.exports = require("better-sqlite3");\n`);
+    } else if (entry.isSymbolicLink()) {
       const real = await realpath(path);
       await rm(path, { recursive: true, force: true });
       await cp(real, path, {

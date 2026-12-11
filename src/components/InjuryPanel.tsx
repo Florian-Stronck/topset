@@ -73,13 +73,13 @@ export function InjuryPanel({
   const sided = draft ? areaOf(draft.area)?.sided : false;
   // An elbow or a forearm, a calf or an Achilles: the areas sharing the tapped region.
   const siblings = draft ? areasIn(areaOf(draft.area)?.region ?? "") : [];
-  const btn = phone ? "h-11 rounded-xl px-4 text-[14px]" : "rounded-lg px-2.5 py-1.5 text-[12px]";
+  const btn = phone ? "h-11 rounded-xl px-4 text-[14px]" : "rounded-[4px] px-2.5 py-1.5 text-[12px]";
 
   return (
-    <section className={`rounded-xl border border-border bg-surface ${phone ? "rounded-2xl p-4" : "px-4 py-3"}`}>
+    <section className={`border-t border-border ${phone ? "rounded-2xl p-4" : "py-3"}`}>
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 className={phone ? "text-[11px] tracking-[0.16em] text-muted" : "text-[11px] tracking-[0.16em] text-muted-2"}>
-          {phone ? t("ANYTHING HURTING?") : t("INJURIES")}
+        <h2 className={phone ? "text-[12px] text-muted" : "text-[14px] font-semibold"}>
+          {phone ? t("Anything hurting?") : t("Injuries")}
         </h2>
         <span className="text-[11px] text-muted-2">
           {active.length === 0 ? t("nothing now") : t("{n} now", { n: active.length })}
@@ -129,7 +129,7 @@ export function InjuryPanel({
                   ))}
                 </div>
               )}
-              <div className="mt-3 text-[11px] tracking-[0.14em] text-muted-2">{t("HOW BAD")}</div>
+              <div className="mt-3 text-[12px] text-muted-2">{t("How bad")}</div>
               <div className="mt-1 grid grid-cols-5 gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
@@ -138,7 +138,7 @@ export function InjuryPanel({
                     aria-pressed={draft.severity === n}
                     title={t(SEVERITY[n])}
                     onClick={() => setDraft({ ...draft, severity: n })}
-                    className={`${phone ? "h-11 text-[15px]" : "py-1 text-[12px]"} rounded-lg border tabular-nums ${
+                    className={`${phone ? "h-11 text-[15px]" : "py-1 text-[12px]"} rounded-[4px] border tabular-nums ${
                       draft.severity === n ? "border-miss bg-miss/15 text-foreground" : "border-border text-muted"
                     }`}
                   >
@@ -164,7 +164,7 @@ export function InjuryPanel({
                 value={draft.note ?? ""}
                 placeholder={t("What happened, what makes it worse…")}
                 onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-                className={`mt-2 w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 outline-none placeholder:text-muted-2 focus:border-accent ${phone ? "text-[16px]" : "text-[12px]"}`}
+                className={`mt-2 w-full resize-none rounded-[4px] border border-border bg-surface px-3 py-2 outline-none placeholder:text-muted-2 focus:border-accent ${phone ? "text-[16px]" : "text-[12px]"}`}
               />
               {error && <div className="mt-2 text-[12px] text-accent">{error}</div>}
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -226,13 +226,13 @@ function InjuryLine({ injury, today, onOpen, phone }: { injury: InjuryData; toda
   const days = daysBetween(injury.day, injury.endDay ?? today);
   const body = (
     <>
-      <span className={`grid size-6 shrink-0 place-items-center rounded-md text-[11px] font-semibold tabular-nums ${on ? "bg-miss/20 text-miss" : "bg-surface-3 text-muted-2"}`}>
+      <span className={`grid size-6 shrink-0 place-items-center rounded-[4px] text-[11px] font-semibold tabular-nums ${on ? "bg-miss/20 text-miss" : "bg-surface-3 text-muted-2"}`}>
         {injury.severity}
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block truncate ${phone ? "text-[14px]" : "text-[12px]"} ${on ? "font-medium" : "text-muted"}`}>
           {injuryLabel(injury)}
-          {injury.area === "head" && on && <span className="ml-1.5 text-[10px] font-semibold tracking-wider text-miss">{t("HEAD")}</span>}
+          {injury.area === "head" && on && <span className="ml-1.5 text-[10px] font-semibold tracking-wider text-miss">{t("Head")}</span>}
         </span>
         <span className="block truncate text-[11px] text-muted-2">
           {on
@@ -247,7 +247,7 @@ function InjuryLine({ injury, today, onOpen, phone }: { injury: InjuryData; toda
   return (
     <li>
       {onOpen ? (
-        <button type="button" onClick={onOpen} className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left hover:bg-surface-2">
+        <button type="button" onClick={onOpen} className="flex w-full items-center gap-2.5 rounded-[4px] px-1.5 py-1 text-left hover:bg-surface-2">
           {body}
         </button>
       ) : (

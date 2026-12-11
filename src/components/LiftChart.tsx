@@ -104,24 +104,17 @@ export function LiftChart({
   return (
     <section>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-[11px] tracking-[0.16em] text-muted-2">{t(title)}</h2>
+        <h2 className="text-[14px] font-semibold">{t(title)}</h2>
 
-        <div className="ml-auto flex flex-wrap items-center gap-1">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {controls}
-          {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => onMode(m)}
-              className={`rounded-full border px-2.5 py-1 text-[11px] ${
-                m === mode
-                  ? "border-accent/50 bg-surface-2 text-foreground"
-                  : "border-border text-muted hover:text-foreground"
-              }`}
-            >
-              {t(MODE_LABEL[m])}
-            </button>
-          ))}
+          <div role="group" aria-label={t(title)} className="seg">
+            {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
+              <button key={m} type="button" aria-pressed={m === mode} onClick={() => onMode(m)}>
+                {t(MODE_LABEL[m])}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -160,13 +153,13 @@ export function LiftChart({
       </div>
 
       {scale === null ? (
-        <div className="mt-3 rounded-xl border border-dashed border-border px-6 py-10 text-center text-[12px] text-muted-2">
+        <div className="mt-3 border-t border-line px-6 py-10 text-center text-[12px] text-muted-2">
           {mode === "estimated"
             ? t("Nothing logged on a main lift yet.")
             : t("No main lifts programmed yet.")}
         </div>
       ) : (
-        <div className="mt-3 rounded-xl border border-border bg-surface p-3">
+        <div className="mt-3 border-t border-border">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
@@ -324,12 +317,12 @@ function Table({ series, unit }: { series: LiftSeries[]; unit: string }) {
   const times = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b);
 
   return (
-    <div className="mt-2 max-h-[320px] overflow-auto rounded-xl border border-border bg-surface">
+    <div className="mt-2 max-h-[320px] overflow-auto border-t border-border">
       <table className="w-full text-left text-[12px]">
-        <thead className="sticky top-0 bg-surface-2 text-[11px] tracking-[0.12em] text-muted-2">
+        <thead className="sticky top-0 bg-background text-[11px] uppercase tracking-[0.08em] text-muted-2">
           <tr>
-            <th className="px-3 py-2">{t("WEEK OF")}</th>
-            <th className="px-3 py-2">{t("PROGRAM")}</th>
+            <th className="px-3 py-2">{t("Week of")}</th>
+            <th className="px-3 py-2">{t("Program")}</th>
             {series.map((s) => (
               <th key={s.lift} className="px-3 py-2 text-right">
                 {t(s.label).toUpperCase()} ({unit})

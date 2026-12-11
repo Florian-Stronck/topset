@@ -15,7 +15,6 @@ import {
   complianceByWeek,
   intensityZones,
   LIFT_COLOR,
-  LIFT_LABEL,
   LIFT_ORDER,
   liftWeekTable,
   rpeByWeek,
@@ -188,45 +187,52 @@ export function ProgressView({
   return (
     <div className="mt-5 space-y-5">
       {bests.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {bests.map((best) => {
-            const delta = best.onFile === null ? null : Math.round((best.e1rm - best.onFile) * 10) / 10;
-            return (
-              <div key={best.lift} className={`rounded-xl border bg-surface px-4 py-3 ${best.pr && prHighlight ? "border-ok/60" : "border-border"}`}>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-[11px] tracking-[0.16em] text-muted-2">{t(best.label).toUpperCase()}</span>
-                  {best.pr && prHighlight && <span className="rounded bg-ok/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-ok">{t("PR")}</span>}
-                  <span className="ml-auto text-[11px] text-muted-2">{t("best e1RM · week {n}", { n: best.week })}</span>
-                </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-[22px] font-semibold tabular-nums">
+        <table className="sheet">
+          <thead>
+            <tr>
+              <th>{t("Lift")}</th>
+              <th className="num">{t("Best e1RM")}</th>
+              <th className="num">{t("vs on file")}</th>
+              <th>{t("Top set")}</th>
+              <th>{t("Week")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {bests.map((best) => {
+              const delta = best.onFile === null ? null : Math.round((best.e1rm - best.onFile) * 10) / 10;
+              return (
+                <tr key={best.lift}>
+                  <td>
+                    {t(best.label)}
+                    {best.pr && prHighlight && <span className="ml-2 text-[11px] font-semibold text-pr">{t("PR")}</span>}
+                  </td>
+                  <td className="num font-semibold">
                     {best.e1rm} {unit}
-                  </span>
-                  {delta !== null && delta !== 0 && (
-                    <span className={`text-[12px] ${delta > 0 ? "text-ok" : "text-muted-2"}`}>
-                      {delta > 0 ? "+" : ""}
-                      {delta} {t("vs on file")}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-0.5 text-[11px] text-muted-2">
-                  {best.exercise} · {best.weight} {unit} × {best.reps}
-                  {best.rpe !== null && ` @ RPE ${best.rpe}`}
-                </div>
-                {best.onFile !== best.e1rm && (
-                  <button
-                    type="button"
-                    onClick={() => saveAs1rm(best.lift, best.e1rm)}
-                    title={t("Updates the athlete's record. This program keeps the maxes it was written against.")}
-                    className="mt-2 rounded border border-border px-2 py-1 text-[11px] text-muted hover:border-accent hover:text-accent"
-                  >
-                    {t("Use as the {lift} 1RM", { lift: t(best.label) })}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  </td>
+                  <td className={`num ${delta !== null && delta > 0 ? "text-ok" : "text-muted"}`}>{delta === null || delta === 0 ? "" : `${delta > 0 ? "+" : ""}${delta}`}</td>
+                  <td className="text-muted">
+                    {best.exercise}, {best.weight} {unit} × {best.reps}
+                    {best.rpe !== null && ` @${best.rpe}`}
+                  </td>
+                  <td className="text-muted">{best.week}</td>
+                  <td className="num">
+                    {best.onFile !== best.e1rm && (
+                      <button
+                        type="button"
+                        onClick={() => saveAs1rm(best.lift, best.e1rm)}
+                        title={t("Updates the athlete's record. This program keeps the maxes it was written against.")}
+                        className="btn"
+                      >
+                        {t("Use as the {lift} 1RM", { lift: t(best.label) })}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
 
       <LiftChart
@@ -249,7 +255,7 @@ export function ProgressView({
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard
-          title={t("WEEKLY TONNAGE")}
+          title={t("Weekly tonnage")}
           note={unit}
           controls={
             <Segmented
@@ -276,7 +282,7 @@ export function ProgressView({
           </div>
         </ChartCard>
 
-        <ChartCard title={t("RPE VS PLAN")} note={t("mean per week, rows with both")} controls={liftPicker(true)}>
+        <ChartCard title={t("RPE vs plan")} note={t("mean per week, rows with both")} controls={liftPicker(true)}>
           <LineChart
             categories={weeks}
             series={[
@@ -288,7 +294,7 @@ export function ProgressView({
           />
         </ChartCard>
 
-        <ChartCard title={t("COMPLIANCE")} note={t("sets done of the sets due")}>
+        <ChartCard title={t("Compliance")} note={t("sets done of the sets due")}>
           <BarChart
             categories={weeks}
             series={[{ key: "pct", label: t("Done"), color: "var(--ok)" }]}
@@ -301,7 +307,7 @@ export function ProgressView({
           />
         </ChartCard>
 
-        <ChartCard title={t("INTENSITY ZONES")} note={t("sets done by %1RM")} controls={liftPicker(true)}>
+        <ChartCard title={t("Intensity zones")} note={t("sets done by %1RM")} controls={liftPicker(true)}>
           <Legend series={ZONES.map((z, i) => ({ key: z.key, label: z.key, color: ZONE_COLOR[i] }))} />
           <div className="mt-2">
             <BarChart
@@ -317,19 +323,19 @@ export function ProgressView({
 
       <section>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-[11px] tracking-[0.16em] text-muted-2">{t("WEEK BY WEEK")}</h2>
+          <h2 className="text-[14px] font-semibold">{t("Week by week")}</h2>
           {liftPicker(false)}
         </div>
-        <div className="mt-2 overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full text-[12px] tabular-nums">
-            <thead className="bg-surface-2 text-[10px] tracking-[0.14em] text-muted-2">
+        <div className="mt-1 overflow-x-auto">
+          <table className="sheet">
+            <thead>
               <tr>
-                <th className="px-4 py-2 text-left font-normal">{t("WEEK")}</th>
-                <th className="px-4 py-2 text-left font-normal">{t("TOP SET")}</th>
-                <th className="px-4 py-2 text-right font-normal">{t("E1RM")}</th>
-                <th className="px-4 py-2 text-right font-normal">{t("RPE VS PLAN")}</th>
-                <th className="px-4 py-2 text-right font-normal">{t("SETS DONE")}</th>
-                <th className="px-4 py-2 text-right font-normal">{t("TONNAGE")}</th>
+                <th>{t("Week")}</th>
+                <th>{t("Top set")}</th>
+                <th className="num">{t("e1RM")}</th>
+                <th className="num">{t("RPE vs plan")}</th>
+                <th className="num">{t("Sets done")}</th>
+                <th className="num">{t("Tonnage")}</th>
               </tr>
             </thead>
             <tbody>
@@ -337,31 +343,28 @@ export function ProgressView({
                 const before = table.slice(0, i).reverse().find((x) => x.e1rm !== null)?.e1rm ?? null;
                 const delta = w.e1rm !== null && before !== null ? Math.round((w.e1rm - before) * 10) / 10 : null;
                 return (
-                  <tr key={w.week} className="border-t border-border/60">
-                    <td className="px-4 py-1.5 text-muted">{t("Week {n}", { n: w.week })}</td>
-                    <td className="px-4 py-1.5">
-                      {w.top ? `${w.top.weight} ${unit} × ${w.top.reps ?? "—"}${w.top.rpe !== null ? ` @${w.top.rpe}` : ""}${w.topPct !== null ? ` · ${w.topPct}%` : ""}` : <span className="text-muted-2">—</span>}
+                  <tr key={w.week}>
+                    <td className="text-muted">{t("Week {n}", { n: w.week })}</td>
+                    <td>
+                      {w.top ? `${w.top.weight} ${unit} × ${w.top.reps ?? "—"}${w.top.rpe !== null ? ` @${w.top.rpe}` : ""}${w.topPct !== null ? ` · ${w.topPct}%` : ""}` : ""}
                     </td>
-                    <td className="px-4 py-1.5 text-right">
-                      {w.e1rm ?? <span className="text-muted-2">—</span>}
+                    <td className="num">
+                      {w.e1rm ?? ""}
                       {delta !== null && delta !== 0 && <span className={`ml-1 text-[11px] ${delta > 0 ? "text-ok" : "text-muted-2"}`}>{delta > 0 ? `+${delta}` : delta}</span>}
                     </td>
-                    <td className={`px-4 py-1.5 text-right ${w.rpeDelta !== null && w.rpeDelta >= 1 ? "text-warn" : ""}`}>
-                      {w.rpeDelta === null ? <span className="text-muted-2">—</span> : `${w.rpeDelta > 0 ? "+" : w.rpeDelta < 0 ? "" : "±"}${w.rpeDelta}`}
+                    <td className={`num ${w.rpeDelta !== null && w.rpeDelta >= 1 ? "text-warn" : ""}`}>
+                      {w.rpeDelta === null ? "" : `${w.rpeDelta > 0 ? "+" : w.rpeDelta < 0 ? "" : "±"}${w.rpeDelta}`}
                     </td>
-                    <td className="px-4 py-1.5 text-right">
-                      {w.setsPrescribed === 0 ? <span className="text-muted-2">—</span> : `${w.setsDone}/${w.setsPrescribed}`}
+                    <td className="num">
+                      {w.setsPrescribed === 0 ? "" : `${w.setsDone}/${w.setsPrescribed}`}
                     </td>
-                    <td className="px-4 py-1.5 text-right">{w.tonnage > 0 ? w.tonnage.toLocaleString() : <span className="text-muted-2">—</span>}</td>
+                    <td className="num">{w.tonnage > 0 ? w.tonnage.toLocaleString() : ""}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-[11px] text-muted-2">
-          {t("Top set and e1RM from {lift} rows marked as the competition lift; sets and tonnage from every {lift} row.", { lift: t(LIFT_LABEL[chartLift]).toLowerCase() })}
-        </p>
       </section>
 
       <div id="exercise-history" className="scroll-mt-4">

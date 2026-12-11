@@ -70,9 +70,9 @@ export function Legend({
 /** A card with a title, controls on the right, and the chart. */
 export function ChartCard({ title, note, controls, children }: { title: string; note?: string; controls?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-surface px-4 py-3">
+    <section className="border-t border-border py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="text-[11px] tracking-[0.16em] text-muted-2">{title}</h3>
+        <h3 className="text-[12px] text-muted-2">{title}</h3>
         {note && <span className="text-[11px] text-muted-2">{note}</span>}
         {controls && <div className="ml-auto flex flex-wrap items-center gap-1.5">{controls}</div>}
       </div>
@@ -94,14 +94,13 @@ export function Segmented<T extends string | number>({
   label?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex items-center rounded-full border border-border p-0.5">
+    <div role="group" aria-label={label} className="seg">
       {options.map((o) => (
         <button
           key={String(o.value)}
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`rounded-full px-2.5 py-0.5 text-[11px] ${o.value === value ? "bg-surface-3 text-foreground" : "text-muted-2 hover:text-foreground"}`}
         >
           {o.label}
         </button>
@@ -141,7 +140,7 @@ function useHover(count: number, x: (i: number) => number, W: number) {
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="rounded-lg border border-dashed border-border px-6 py-8 text-center text-[12px] text-muted-2">{text}</div>;
+  return <div className="py-6 text-[12px] text-muted-2">{text}</div>;
 }
 
 /** Stacked bars, one per category. */

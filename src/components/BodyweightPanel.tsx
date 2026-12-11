@@ -76,9 +76,9 @@ export function BodyweightPanel({
   }
 
   return (
-    <section className="rounded-xl border border-border bg-surface px-4 py-3">
+    <section className="border-t border-border py-3">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 className="text-[11px] tracking-[0.16em] text-muted-2">{t("BODYWEIGHT")}</h2>
+        <h2 className="text-[14px] font-semibold">{t("Bodyweight")}</h2>
         {current !== null ? (
           <>
             <span className="text-[18px] font-semibold tabular-nums">
@@ -136,7 +136,7 @@ export function BodyweightPanel({
           value={day}
           max={today}
           onChange={(e) => setDay(e.target.value || today)}
-          className="h-8 rounded-lg border border-border bg-surface-2 px-2 text-[12px] outline-none focus:border-accent"
+          className="h-8 rounded-[4px] border border-border bg-surface-2 px-2 text-[12px] outline-none focus:border-accent"
         />
         <input
           id="bodyweight-weight"
@@ -149,13 +149,13 @@ export function BodyweightPanel({
           onKeyDown={(e) => {
             if (e.key === "Enter") add();
           }}
-          className="h-8 w-24 rounded-lg border border-border bg-surface-2 px-2 text-center text-[12px] tabular-nums outline-none placeholder:text-muted-2 focus:border-accent"
+          className="h-8 w-24 rounded-[4px] border border-border bg-surface-2 px-2 text-center text-[12px] tabular-nums outline-none placeholder:text-muted-2 focus:border-accent"
         />
         <button
           type="button"
           onClick={add}
           disabled={!valid || pending}
-          className="h-8 rounded-lg border border-border px-3 text-[12px] text-muted hover:border-accent hover:text-accent disabled:opacity-40"
+          className="h-8 rounded-[4px] border border-border px-3 text-[12px] text-muted hover:border-accent hover:text-accent disabled:opacity-40"
         >
           {t("Add weigh-in")}
         </button>

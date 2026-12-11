@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { maxesOf, percentOf1RM, resolveDay, variationPercent } from "@/lib/intensity";
+import { maxesOf, percentOf1RM, resolveDay, variationPercent, weightText } from "@/lib/intensity";
 import type { BlockWithDays, RowWithRules } from "@/lib/queries";
 import { noFormula } from "@/lib/export";
 
@@ -68,15 +68,8 @@ function convertIntensity(
         : { rpe, keywords, note: `RPE inferred from ${cell.intensity}%` };
     }
 
-    case "RANGE":
-      return {
-        rpe: null,
-        keywords,
-        note: `Prescribed ${cell.intensity}–${cell.intensityMax ?? cell.intensity} ${unit}`,
-      };
-
     default:
-      return { rpe: null, keywords, note: `Prescribed ${cell.intensity} ${unit}` };
+      return { rpe: null, keywords, note: `Prescribed ${weightText(cell.intensity, cell.intensityMax)} ${unit}` };
   }
 }
 

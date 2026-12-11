@@ -5,7 +5,7 @@ import type { IntensityType } from "@prisma/client";
 import { NumberInput, TextInput } from "@/components/cells";
 import { MenuOptions } from "@/components/Select";
 import { Popover } from "@/components/Popover";
-import { parseIntensity } from "@/lib/intensity";
+import { parseIntensity, weightText } from "@/lib/intensity";
 import { t } from "@/lib/i18n";
 
 export type IntensityValue = {
@@ -22,8 +22,7 @@ const KINDS: { value: IntensityType; chip: string; label: string }[] = [
   { value: "PERCENT", chip: "%", label: "%" },
   { value: "RPE", chip: "RPE", label: "RPE" },
   { value: "RIR", chip: "RIR", label: "RIR" },
-  { value: "RANGE", chip: "RPE–", label: "Range" },
-  { value: "WEIGHT", chip: "Fix", label: "Fixed" },
+  { value: "WEIGHT", chip: "Wt", label: "Weight" },
   { value: "BACKOFF", chip: "−%", label: "Backoff" },
 ];
 
@@ -52,7 +51,9 @@ export function IntensityKind({
   // Opened from the keyboard, the menu takes the focus so arrows and Enter pick straight away.
   const [byKey, setByKey] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
-  const kind = KINDS.find((k) => k.value === value.intensityType) ?? KINDS[0];
+  // RANGE is the old name of a weight with a top.
+  const type = value.intensityType === "RANGE" ? "WEIGHT" : value.intensityType;
+  const kind = KINDS.find((k) => k.value === type) ?? KINDS[0];
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.ctrlKey || e.metaKey) return;
@@ -68,7 +69,7 @@ export function IntensityKind({
     const hits = KINDS.filter((k) => [t(k.chip), t(k.label)].some((n) => n.toLowerCase().startsWith(want)));
     if (hits.length === 0) return;
     e.preventDefault();
-    const at = hits.findIndex((k) => k.value === value.intensityType);
+    const at = hits.findIndex((k) => k.value === type);
     onCommit({ intensityType: hits[(at + 1) % hits.length].value });
   }
 
@@ -99,7 +100,7 @@ export function IntensityKind({
         <div>
           <MenuOptions
             autoFocus={byKey}
-            value={value.intensityType}
+            value={type}
             options={KINDS.map((k) => ({ value: k.value, label: t(k.label) }))}
             onPick={(intensityType) => onCommit({ intensityType })}
             className="rounded-md border border-border bg-surface-2 p-1"
@@ -152,7 +153,7 @@ export function IntensityKind({
   );
 }
 
-/** How much: the number, typed straight into the cell, a range's top beside it, and the ramp. */
+/** How much: the number typed straight into the cell (a weight may be a range, 100–110), and the ramp. */
 export function IntensityAmount({
   value,
   onCommit,
@@ -160,20 +161,19 @@ export function IntensityAmount({
   value: IntensityValue;
   onCommit: (v: Partial<IntensityValue>) => void;
 }) {
-  const range = value.intensityType === "RANGE";
   // The whole cell lights up as selected, not each box in it, the way a one-field cell does.
   const quiet = "focus:!bg-transparent focus:!ring-0";
   return (
     <div className="flex h-full w-full min-w-0 items-center rounded-[3px] focus-within:bg-surface-3 focus-within:ring-1 focus-within:ring-accent/60">
       <div className="h-full min-w-0 flex-1">
         <TextInput
-          value={value.intensity === null ? null : String(value.intensity)}
+          value={value.intensity === null ? null : weightText(value.intensity, value.intensityMax)}
           placeholder="—"
           className={`text-center ${quiet}`}
           valid={(v) => parseIntensity(v, value.intensityType) !== null}
           format={(v) => {
-            const n = parseIntensity(v, value.intensityType)?.intensity;
-            return n == null ? "" : String(n);
+            const p = parseIntensity(v, value.intensityType);
+            return p?.intensity == null ? "" : weightText(p.intensity, p.intensityMax ?? null);
           }}
           onCommit={(v) => {
             const parsed = parseIntensity(v ?? "", value.intensityType);
@@ -181,14 +181,6 @@ export function IntensityAmount({
           }}
         />
       </div>
-      {range && (
-        <>
-          <span className="text-[11px] text-muted-2">–</span>
-          <div className="h-full min-w-0 flex-1">
-            <NumberInput value={value.intensityMax} align="center" placeholder="—" className={quiet} onCommit={(v) => onCommit({ intensityMax: v })} />
-          </div>
-        </>
-      )}
       {value.rampStep !== null && <span className="pr-1.5 text-[11px] text-muted-2">+{value.rampStep}</span>}
     </div>
   );

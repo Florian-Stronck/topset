@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import type { Client } from "@libsql/client";
 
 /**
  * Object storage for athlete videos: any S3-compatible bucket, meant for Cloudflare R2
@@ -123,4 +124,34 @@ export async function objectStart(config: StorageConfig, key: string, bytes: num
 export async function deleteObject(config: StorageConfig, key: string): Promise<void> {
   const res = await fetch(presign(config, { method: "DELETE", key, expiresIn: 60 }), { method: "DELETE", cache: "no-store" });
   if (!res.ok && res.status !== 404) throw new Error(`Storage answered ${res.status}.`);
+}
+
+/** Most files one cron run deletes; any left over go the next morning. */
+const PURGE_BATCH = 500;
+
+/**
+ * Deletes from storage the videos and check-in photos whose `purgeAt` has come (30 days
+ * after the coach's desktop app saved its copy), then clears `purgeAt` so they aren't
+ * asked for again. The rows stay: the desktop copies are named by them.
+ */
+export async function purgeDownloadedMedia(client: Client, config: StorageConfig, now = Date.now()): Promise<number> {
+  let purged = 0;
+  for (const table of ["AthleteVideo", "CheckinPhoto"]) {
+    const rs = await client.execute({
+      sql: `SELECT "id", "storageKey" FROM "${table}" WHERE "purgeAt" IS NOT NULL AND "purgeAt" <= ? LIMIT ${PURGE_BATCH}`,
+      args: [now],
+    });
+    for (let i = 0; i < rs.rows.length; i += 10) {
+      const chunk = rs.rows.slice(i, i + 10);
+      const done = await Promise.allSettled(chunk.map((row) => deleteObject(config, String(row.storageKey))));
+      const ids = chunk.filter((_, j) => done[j].status === "fulfilled").map((row) => String(row.id));
+      if (ids.length === 0) continue;
+      await client.execute({
+        sql: `UPDATE "${table}" SET "purgeAt" = NULL WHERE "id" IN (${ids.map(() => "?").join(", ")})`,
+        args: ids,
+      });
+      purged += ids.length;
+    }
+  }
+  return purged;
 }

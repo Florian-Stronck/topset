@@ -18,8 +18,7 @@ import { canEdit } from "@/lib/share";
 /** A link's state beside its button: whether one has been handed out. */
 function LinkState({ sent }: { sent: boolean }) {
   return (
-    <span className="flex items-center gap-1.5 text-[12px] text-muted-2">
-      <span aria-hidden className={`size-1.5 rounded-full ${sent ? "bg-ok" : "bg-muted-2"}`} />
+    <span className={`text-[12px] ${sent ? "text-ok" : "text-muted-2"}`}>
       {sent ? t("sent") : t("not sent yet")}
     </span>
   );
@@ -53,25 +52,24 @@ export function AthleteApp({
   const asked = athlete.questions.filter((q) => asksOn(q, day));
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4">
-        <Panel title={t("Check-in questions")} hint={t("What the athlete app asks before training. Scales feed the readiness score.")}>
+    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-7">
+        <Panel title={t("Check-in questions")}>
           <CheckinQuestions athleteId={athlete.id} questions={athlete.questions} />
         </Panel>
 
         <Panel
           title={t("Check-in link")}
-          hint={t("They open it on their phone to see their training and log every set. You see it here.")}
           aside={<LinkState sent={athlete.hasLink} />}
         >
-          <div data-tour="athlete-link" className={linkOpen ? "rounded-lg ring-1 ring-accent/60 ring-offset-4 ring-offset-surface" : ""}>
+          <div data-tour="athlete-link" className={`border-t border-border pt-3 ${linkOpen ? "rounded-[4px] ring-1 ring-accent/60 ring-offset-4 ring-offset-background" : ""}`}>
             <AthleteLinkPanel athleteId={athlete.id} />
           </div>
         </Panel>
 
-        <Panel title={t("On your phone")} hint={t("Review, write and chat from your phone: sign in there with your Topset account.")}>
-          <div className="flex flex-wrap items-center gap-3 text-[13px]">
-            <span className="min-w-0 flex-1 basis-[220px] text-[12px] text-muted">
+        <Panel title={t("On your phone")}>
+          <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3 text-[13px]">
+            <span className="min-w-0 flex-1 basis-[220px] text-muted">
               {signedIn ? t("Scan the code to open {name} on your phone.", { name: athlete.name }) : t("Sign in under Settings first: your phone signs in to the same account.")}
             </span>
             {signedIn && <AthleteLinkButton kind="phone" athleteId={athlete.id} name={athlete.name} hasLink initiallyOpen={phoneOpen} />}
@@ -80,13 +78,12 @@ export function AthleteApp({
 
         {own && (
           <Panel title={t("Who else can see them")}>
-            <div className="flex flex-wrap items-center gap-3 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3 text-[13px]">
               <span className="min-w-0 flex-1 basis-[220px]">
-                <span className="block font-medium">{t("Coaches")}</span>
-                <span className="block text-[12px] text-muted">
+                <span className="block text-muted">
                   {athlete.sharedWith.length === 0
                     ? t("Not shared with another coach.")
-                    : athlete.sharedWith.map((s) => `${s.name} · ${t(ROLE_LABEL[s.role as keyof typeof ROLE_LABEL] ?? s.role)}`).join(", ")}
+                    : athlete.sharedWith.map((s) => `${s.name}, ${t(ROLE_LABEL[s.role as keyof typeof ROLE_LABEL] ?? s.role)}`).join(", ")}
                 </span>
               </span>
               {signedIn ? (
@@ -99,16 +96,15 @@ export function AthleteApp({
         )}
       </fieldset>
 
-      <section aria-label={t("Preview")} className="flex flex-col items-center gap-3">
-        <div className="text-[12px] text-muted">{t("What {name} sees", { name: athlete.name })}</div>
-        <div role="group" aria-label={t("Day")} className="flex gap-1">
+      <section aria-label={t("Preview")} className="flex flex-col items-center gap-2">
+        <h2 className="self-start text-[14px] font-semibold">{t("What {name} sees", { name: athlete.name })}</h2>
+        <div role="group" aria-label={t("Day")} className="seg self-start">
           {week.map((d) => (
             <button
               key={d}
               type="button"
               aria-pressed={d === day}
               onClick={() => setDay(d)}
-              className={`h-7 w-9 rounded-md text-[11px] ${d === day ? "bg-accent-soft font-medium text-accent" : "border border-border text-muted-2 hover:text-foreground"}`}
             >
               {weekdayShort(weekdayOf(d)).slice(0, 2)}
             </button>
@@ -121,7 +117,7 @@ export function AthleteApp({
             </div>
             <div className="truncate text-[19px] font-semibold">{athlete.name}</div>
             {asked.length === 0 ? (
-              <p className="mt-4 rounded-2xl border border-dashed border-border px-4 py-6 text-center text-[13px] text-muted">{t("No check-in this day.")}</p>
+              <p className="mt-4 border-t border-line px-4 py-6 text-center text-[13px] text-muted">{t("No check-in this day.")}</p>
             ) : (
               <CheckinCard
                 key={day}

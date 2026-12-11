@@ -25,6 +25,51 @@ export function syncResetPath(): string {
   return path.join(path.dirname(databasePath()), "topset-sync-reset");
 }
 
+let reported = false;
+
+/**
+ * The database has been found damaged at start more than once, with its cause unknown: the
+ * file shorter than its own header says, pages missing at the end. This looks for that, and
+ * for anything else SQLite's quick check finds, and writes the first sighting to
+ * topset-db-check.log beside the database — when it happened, not just that it had.
+ */
+export function checkDatabase(when: string): void {
+  if (reported) return;
+  const file = databasePath();
+  const problems: string[] = [];
+  try {
+    const head = Buffer.alloc(100);
+    const fd = fs.openSync(file, "r");
+    try {
+      fs.readSync(fd, head, 0, 100, 0);
+    } finally {
+      fs.closeSync(fd);
+    }
+    // The header's page count is written by checkpoints together with the pages themselves.
+    const pageSize = head.readUInt16BE(16) === 1 ? 65536 : head.readUInt16BE(16);
+    const claimed = head.readUInt32BE(28);
+    const held = Math.floor(fs.statSync(file).size / pageSize);
+    if (claimed > held) problems.push(`file holds ${held} pages, its header says ${claimed}`);
+
+    const db = new Database(file, { readonly: true, fileMustExist: true });
+    try {
+      const rows = db.pragma("quick_check(5)") as { quick_check: string }[];
+      if (rows[0]?.quick_check !== "ok") problems.push(...rows.map((r) => r.quick_check));
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
+  if (!problems.length) return;
+  reported = true;
+  const line = `${new Date().toISOString()} ${when}: ${problems.join("; ")}\n`;
+  console.error(`[topset] database check: ${line}`);
+  try {
+    fs.appendFileSync(path.join(path.dirname(file), "topset-db-check.log"), line);
+  } catch {}
+}
+
 function tempFile() {
   return path.join(os.tmpdir(), `topset-${crypto.randomUUID()}.db`);
 }

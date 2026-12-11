@@ -5,6 +5,8 @@
  * does, so the coach can snooze it; snoozes live on this computer.
  */
 
+import type { VideoFile } from "@/lib/videos";
+
 export type InboxKind = "session" | "message" | "meeting" | "move" | "program" | "training" | "wellness" | "weight" | "link" | "pr";
 
 /** The chips across the top of the queue: what kinds each one shows. */
@@ -35,6 +37,8 @@ export type ReviewLine = {
   delta: number | null;
   note: string | null;
   video: boolean;
+  /** The row's video files on this computer, to watch in place. */
+  videos: VideoFile[];
 };
 
 export type SessionDetail = {

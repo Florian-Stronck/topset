@@ -25,12 +25,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ athlet
         <PhoneProfile athlete={athlete} />
         <section className="mt-6 flex flex-col gap-2">
           <Heading>{t("CHECK-INS")}</Heading>
-          <p className="text-[12px] text-muted">{t("What the athlete app asks before training. Scales feed the readiness score.")}</p>
           <CheckinQuestions athleteId={athlete.id} questions={questions} />
         </section>
         <section className="mt-6 flex flex-col gap-2">
           <Heading>{t("Check-in link")}</Heading>
-          <p className="text-[12px] text-muted">{t("They open it on their phone to see their training and log every set. You see it here.")}</p>
           <AthleteLinkPanel athleteId={athlete.id} />
         </section>
       </Locked>

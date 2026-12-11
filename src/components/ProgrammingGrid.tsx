@@ -45,7 +45,7 @@ import { IntensityAmount, IntensityKind, parseKind } from "@/components/Intensit
 import { ProgressionRules } from "@/components/ProgressionRules";
 import { meetOn, type MeetSummary } from "@/lib/competition";
 import { classifyExercise, isBackoff, resolveAlias } from "@/lib/exercises";
-import { maxesOf, parseIntensity, resolveDay } from "@/lib/intensity";
+import { fitIntensity, maxesOf, parseIntensity, resolveDay } from "@/lib/intensity";
 import { dayName } from "@/lib/days";
 import { formatDuration, parseDuration } from "@/lib/duration";
 import { parseReps, repsText } from "@/lib/reps";
@@ -837,15 +837,8 @@ export function ProgrammingGrid({
       const source = from === undefined ? undefined : nav.slots.get(from)?.row;
       // Filled from a row, a kind brings its ramp.
       if (source && col === "kind" && parsed.intensityType) parsed.rampStep = source.rampStep;
-      // And intensity a range's top — its kind is the next cell over and stays. The top is
-      // read off the DOM like the number, so one just typed and not yet in state comes along.
-      if (source && col === "intensity") {
-        const max = gridRef.current
-          ?.querySelectorAll<HTMLInputElement>(`[data-nav="${from}-${c}"] input`)[1]
-          ?.value.trim();
-        parsed.intensityMax =
-          max === undefined ? source.intensityMax : max === "" ? null : Number(max.replace(",", "."));
-      }
+      // A new kind clears a number it can't carry (78% is no RPE 78); one pasted after it wins.
+      if (col === "kind" && parsed.intensityType) Object.assign(parsed, fitIntensity(row, parsed as Partial<RowData>));
 
       for (const [key, value] of Object.entries(parsed)) {
         if (!(key in entry.prev)) entry.prev[key] = (row as unknown as Record<string, unknown>)[key] ?? null;
@@ -1900,9 +1893,10 @@ export function ProgrammingGrid({
     );
   }
 
-  function patchCell(rowId: string, patch: Partial<Prescription>) {
+  function patchCell(rowId: string, change: Partial<Prescription>) {
     // The same keys, as they were, is the inverse of any cell edit.
     const previous = days.flatMap((d) => d.rows).find((r) => r.id === rowId);
+    const patch = previous ? fitIntensity(previous, change) : change;
 
     const before = Object.fromEntries(
       Object.keys(patch).map((key) => [key, previous?.[key as keyof Prescription] ?? null]),
@@ -2196,12 +2190,12 @@ export function ProgrammingGrid({
                     title={t("Only one program is trained at a time. Make this one active to train it here.")}
                     className="cursor-help rounded-full border border-border px-2 py-0.5 text-[11px] text-muted"
                   >
-                    {t("Not trained — “{name}” is active", { name: paused })}
+                    {t("Not trained: “{name}” is active", { name: paused })}
                   </span>
                 )}
                 {meet && (
                   <span
-                    title={t("{name} — competition day", { name: meet.name })}
+                    title={t("{name}: competition day", { name: meet.name })}
                     className="rounded border border-accent/60 bg-accent-soft px-1.5 py-0.5 text-[11px] tracking-wider text-accent"
                   >
                     MEET · {meet.name}
@@ -3455,7 +3449,7 @@ function Header({
             onClick={() => lock(!locked)}
             title={
               locked
-                ? t("Week {n} is locked — progressions skip it. Click to unlock.", { n: week })
+                ? t("Week {n} is locked, so progressions skip it. Click to unlock.", { n: week })
                 : t("Lock week {n} so progressions leave it alone", { n: week })
             }
             className={`flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] hover:bg-surface-3 disabled:opacity-60 ${
@@ -3477,7 +3471,7 @@ function Header({
         <div
           data-tour="maxes"
           className="ml-auto flex items-center gap-1"
-          title={t("This phase's 1RMs — every target weight comes off these. Other phases keep their own.")}
+          title={t("This phase's 1RMs. Every target weight comes off these; other phases keep their own.")}
         >
           <span className="mr-1 text-[11px] tracking-[0.14em] text-muted-2">1RM</span>
           {MAX_FIELDS.map(({ key, label }) => (
@@ -3628,7 +3622,7 @@ function DayStrip({
             type="button"
             title={
               day.rest
-                ? t("{day} is a rest day — click to train on it", { day: t(WEEKDAYS[weekdayOfDay(startDate, day.index)]) })
+                ? t("{day} is a rest day. Click to train on it", { day: t(WEEKDAYS[weekdayOfDay(startDate, day.index)]) })
                 : t("Go to {name}", { name: day.label })
             }
             onClick={() =>

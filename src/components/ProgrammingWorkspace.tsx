@@ -766,8 +766,8 @@ export function ProgrammingWorkspace({
           <span className="flex items-center gap-2 text-muted">
             <span className="size-1.5 shrink-0 rounded-full bg-warn" aria-hidden />
             {pausedNow.length === trainingDays.length
-              ? t("“{name}” is the active program this week — this one isn't trained.", { name: pausedNow[0]! })
-              : t("“{name}” is the active program on some days this week — this one isn't trained on them.", { name: pausedNow[0]! })}
+              ? t("“{name}” is the active program this week, so this one isn't trained.", { name: pausedNow[0]! })
+              : t("“{name}” is the active program on some days this week, so this one isn't trained on them.", { name: pausedNow[0]! })}
           </span>
           {!readOnly && (
             <button

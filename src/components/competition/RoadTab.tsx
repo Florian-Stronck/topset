@@ -98,7 +98,7 @@ function Timeline({ athleteId, meet, road, unit }: { athleteId: string; meet: Me
   const { phone } = useCoachActions();
   if (!road) {
     return (
-      <section className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[12.5px] text-muted">
+      <section className="border-t border-line px-4 py-6 text-center text-[12.5px] text-muted">
         {t("No program runs into this meet yet.")}{" "}
         {!phone && (
           <Link href={`/programming?athlete=${athleteId}`} className="text-accent hover:underline">
@@ -115,7 +115,7 @@ function Timeline({ athleteId, meet, road, unit }: { athleteId: string; meet: Me
   const heavy = road.lastHeavy;
 
   return (
-    <section aria-labelledby="h-road" className="rounded-xl border border-border bg-surface p-4">
+    <section aria-labelledby="h-road" className="border-t border-border">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 id="h-road" className="text-[13px] font-semibold">{t("Road to {meet}", { meet: meet.name })}</h2>
         <span className="text-[11.5px] text-muted-2">{t("{program} · logged where it was, planned where not yet", { program: road.program })}</span>
@@ -218,7 +218,7 @@ function Details({
   unit: string;
   save: (patch: Patch) => void;
 }) {
-  const label = "text-[10px] tracking-[0.14em] text-muted-2";
+  const label = "text-[12px] text-muted-2";
   const input = "h-[30px] rounded border border-border bg-surface-2 px-1.5 text-[12px] outline-none focus:ring-1 focus:ring-accent/60";
   const text = (key: "federation" | "weightClass" | "venue" | "session", name: string, placeholder?: string) => (
     <label className="flex flex-col gap-0.5">
@@ -231,16 +231,16 @@ function Details({
   const ymd = meet.date.slice(0, 10);
 
   return (
-    <section aria-labelledby="h-details" className="rounded-xl border border-border bg-surface p-4">
+    <section aria-labelledby="h-details" className="border-t border-border">
       <h2 id="h-details" className="text-[13px] font-semibold">{t("Meet details")}</h2>
       <div className="mt-3 grid grid-cols-2 gap-2.5">
         <label className="flex flex-col gap-0.5">
-          <span className={label}>{t("DATE")}</span>
+          <span className={label}>{t("Date")}</span>
           <input type="date" value={ymd} onChange={(e) => e.target.value && save({ date: e.target.value })} className={input} />
         </label>
-        {text("federation", t("FEDERATION"), t("e.g. IPF"))}
+        {text("federation", t("Federation"), t("e.g. IPF"))}
         <label className="flex flex-col gap-0.5">
-          <span className={label}>{t("WEIGH-IN DAY")}</span>
+          <span className={label}>{t("Weigh-in day")}</span>
           <input
             type="date"
             value={meet.weighInDay ?? ymd}
@@ -249,22 +249,22 @@ function Details({
           />
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className={label}>{t("WEIGH-IN TIME")}</span>
+          <span className={label}>{t("Weigh-in time")}</span>
           <input type="time" value={meet.weighInTime ?? ""} onChange={(e) => save({ weighInTime: e.target.value || null })} className={input} />
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className={label}>{t("LIFTING FROM")}</span>
+          <span className={label}>{t("Lifting from")}</span>
           <input type="time" value={meet.startTime ?? ""} onChange={(e) => save({ startTime: e.target.value || null })} className={input} />
         </label>
-        {text("session", t("SESSION"), t("e.g. Session 1, flight B"))}
-        {text("weightClass", t("CLASS"), t("e.g. 93 kg"))}
+        {text("session", t("Session"), t("e.g. Session 1, flight B"))}
+        {text("weightClass", t("Class"), t("e.g. 93 kg"))}
         <label className="flex flex-col gap-0.5">
           <span className={label}>{t("WEIGHED IN ({unit})", { unit })}</span>
           <span className="rounded border border-border bg-surface-2">
             <NumberInput value={meet.bodyweight} align="left" onCommit={(bodyweight) => save({ bodyweight })} />
           </span>
         </label>
-        <div className="col-span-2">{text("venue", t("VENUE"))}</div>
+        <div className="col-span-2">{text("venue", t("Venue"))}</div>
       </div>
       <RackHeights athlete={athlete} meet={meet} racks={racks} save={save} />
     </section>
@@ -296,13 +296,13 @@ function RackHeights({ athlete, meet, racks, save }: { athlete: AthleteData; mee
   return (
     <div className="mt-4 space-y-1.5">
       <label className="flex flex-col gap-0.5">
-        <span className="text-[10px] tracking-[0.14em] text-muted-2">{t("RACK BRAND")}</span>
+        <span className="text-[12px] text-muted-2">{t("Rack brand")}</span>
         <span className="rounded border border-border bg-surface-2">
           <TextInput value={brand} placeholder={t("e.g. Eleiko")} suggestions={Object.keys(racks)} onCommit={(v) => save({ rackBrand: v?.trim() || null })} />
         </span>
       </label>
       <fieldset disabled={!brand} className={`grid grid-cols-3 gap-2.5 ${brand ? "" : "opacity-50"}`}>
-        <legend className="sr-only">{t("RACK HEIGHTS")}</legend>
+        <legend className="sr-only">{t("Rack heights")}</legend>
         {height("squat", t("Squat"))}
         {height("bench", t("Bench"))}
         {height("safety", t("Safeties"))}
@@ -373,7 +373,7 @@ function PhonePanel({
   ];
 
   return (
-    <section aria-labelledby="h-phone" className="rounded-xl border border-border bg-surface p-4">
+    <section aria-labelledby="h-phone" className="border-t border-border">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 id="h-phone" className="text-[13px] font-semibold">{t("On {name}'s phone", { name })}</h2>
         {!linked && (
@@ -390,7 +390,7 @@ function PhonePanel({
 
       <div className="mt-3 space-y-1">
         {shares.map((row) => (
-          <div key={row.title} className={`flex items-center gap-3 rounded-lg bg-surface-2 px-3 py-2 ${row.disabled ? "opacity-50" : ""}`}>
+          <div key={row.title} className={`flex items-center gap-3 rounded-[4px] bg-surface-2 px-3 py-2 ${row.disabled ? "opacity-50" : ""}`}>
             <span className="min-w-0 flex-1">
               <span className="block text-[12.5px] font-medium">{row.title}</span>
               <span className="block text-[11.5px] text-muted-2">{row.text}</span>
@@ -401,7 +401,7 @@ function PhonePanel({
       </div>
 
       <div className="mt-4 flex flex-wrap items-baseline gap-2">
-        <h3 className="text-[10px] tracking-[0.14em] text-muted-2">{t("REMINDERS")}</h3>
+        <h3 className="text-[12px] text-muted-2">{t("Reminders")}</h3>
         <span className="text-[11.5px] text-muted-2">
           {meet.shared ? t("sent with the morning run, around 06:00 on the phone's clock") : t("sent once the meet shows in the athlete app")}
         </span>
@@ -414,7 +414,7 @@ function PhonePanel({
           const on = meet.reminders.on[kind];
           const past = day < calendarDay;
           return (
-            <li key={kind} className="rounded-lg border border-surface-2 px-3 py-2">
+            <li key={kind} className="rounded-[4px] border border-surface-2 px-3 py-2">
               <div className={`grid grid-cols-[100px_minmax(0,1fr)_auto_auto] items-center gap-3 ${on && !past ? "" : "opacity-60"}`}>
                 <span className="flex flex-col">
                   <span className="text-[12px] font-medium">{`${weekdayShort(weekdayOf(day))} ${formatDate(day)}`}</span>
@@ -433,7 +433,7 @@ function PhonePanel({
                 <button
                   type="button"
                   onClick={() => setEditing(editing === kind ? null : kind)}
-                  className="rounded-md border border-border px-2 py-0.5 text-[11.5px] text-muted hover:text-foreground"
+                  className="rounded-[4px] border border-border px-2 py-0.5 text-[11.5px] text-muted hover:text-foreground"
                 >
                   {t("Edit")}
                 </button>
@@ -546,7 +546,7 @@ function Checklist({ athlete, meet }: { athlete: AthleteData; meet: MeetData }) 
   const name = firstName(athlete.name);
 
   return (
-    <section aria-labelledby="h-check" className="rounded-xl border border-border bg-surface p-4">
+    <section aria-labelledby="h-check" className="border-t border-border">
       <div className="flex items-baseline justify-between">
         <h2 id="h-check" className="text-[13px] font-semibold">{t("Checklist")}</h2>
         {list.length > 0 && <span className="text-[11.5px] text-muted-2">{t("{done} of {n}", { done: list.filter((x) => x.done).length, n: list.length })}</span>}
@@ -555,7 +555,7 @@ function Checklist({ athlete, meet }: { athlete: AthleteData; meet: MeetData }) 
         <button
           type="button"
           onClick={() => run(() => addUsualTasks(meet.id))}
-          className="mt-3 rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted hover:border-accent hover:text-accent"
+          className="mt-3 btn text-muted"
         >
           {t("Add the usual checklist")}
         </button>
@@ -594,7 +594,7 @@ function Checklist({ athlete, meet }: { athlete: AthleteData; meet: MeetData }) 
           }}
           placeholder={t("Add an item…")}
           aria-label={t("Add an item")}
-          className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-2 text-[12px] outline-none placeholder:text-muted-2 focus:border-accent"
+          className="h-8 min-w-0 flex-1 rounded-[4px] border border-border bg-surface-2 px-2 text-[12px] outline-none placeholder:text-muted-2 focus:border-accent"
         />
         <div role="group" aria-label={t("Whose it is")} className="inline-flex overflow-hidden rounded-full border border-border text-[11.5px]">
           {(["athlete", "coach"] as const).map((o) => (

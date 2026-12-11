@@ -13,8 +13,8 @@ const LIVE_MINUTES = 45;
 
 type Status = "now" | "next" | "done";
 
-const card = "rounded-xl border border-border bg-surface";
-const heading = "text-[11px] font-medium tracking-[0.16em] text-muted-2";
+const card = "border-t border-border";
+const heading = "text-[14px] font-semibold";
 
 /**
  * Today across the roster: who is training right now, who's still to come and who's done,
@@ -48,9 +48,9 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
   const resting = athletes.filter((a) => !rows.some((r) => r.athlete.id === a.id));
 
   const groups: { status: Status; title: string; pill: string; dot: string }[] = [
-    { status: "now", title: "TRAINING NOW", pill: "training now", dot: "bg-cal-moved" },
-    { status: "next", title: "UP NEXT", pill: "up next", dot: "bg-muted" },
-    { status: "done", title: "DONE", pill: "done", dot: "bg-ok" },
+    { status: "now", title: "Training now", pill: "training now", dot: "bg-cal-moved" },
+    { status: "next", title: "Up next", pill: "up next", dot: "bg-muted" },
+    { status: "done", title: "Done", pill: "done", dot: "bg-ok" },
   ];
   const low = rows.filter((r) => r.readiness?.score != null && r.readiness.score <= LOW_READINESS);
 
@@ -74,9 +74,9 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
           const done = planned.filter((a) => daySets(on(a.id, ymd)!.rows).done > 0).length;
           const isToday = ymd === today;
           return (
-            <div key={ymd} className={`${card} flex flex-col gap-1.5 px-3 py-2.5 ${isToday ? "border-accent/60 bg-surface-2" : ""}`}>
+            <div key={ymd} className={`${card} flex flex-col gap-1.5 px-3 py-2.5 ${isToday ? "border-accent" : ""}`}>
               <span className={`flex justify-between text-[11px] ${isToday ? "text-foreground" : "text-muted-2"}`}>
-                <span className="tracking-[0.12em]">{weekdayShort(weekdayOf(ymd)).toUpperCase()}</span>
+                <span>{weekdayShort(weekdayOf(ymd))}</span>
                 <span>{formatDate(ymd)}</span>
               </span>
               <span className="text-[13px] font-semibold tabular-nums">
@@ -91,16 +91,16 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
       </nav>
 
       <div className="flex flex-wrap gap-2 text-[12px] text-muted">
-        <span className="rounded-full border border-border bg-surface px-3 py-1">
+        <span className="text-muted">
           <b className="text-foreground">{rows.length}</b> {t("train today")}
         </span>
         {groups.map((g) => (
-          <span key={g.status} className="rounded-full border border-border bg-surface px-3 py-1">
+          <span key={g.status} className="text-muted">
             <b className="text-foreground">{rows.filter((r) => r.status === g.status).length}</b> {t(g.pill)}
           </span>
         ))}
         {low.length > 0 && (
-          <span className="rounded-full border border-miss/50 bg-surface px-3 py-1">
+          <span className="text-miss">
             <b className="text-miss">{low.length}</b> {t("low readiness")}
           </span>
         )}
@@ -108,26 +108,22 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          {rows.length === 0 && <p className={`${card} px-4 py-8 text-center text-[12px] text-muted-2`}>{t("Nobody trains today.")}</p>}
+          {rows.length === 0 && <p className="py-6 text-[12px] text-muted-2">{t("Nobody trains today.")}</p>}
           {groups.map((g) => {
             const list = rows.filter((r) => r.status === g.status);
             if (list.length === 0) return null;
             return (
               <section key={g.status} className="flex flex-col gap-2">
                 <h2 className={`${heading} flex items-center gap-2`}>
-                  <span aria-hidden className={`size-2 rounded-full ${g.dot}`} />
                   {t(g.title)}
                 </h2>
-                <ul className={`${card} divide-y divide-border/60`}>
+                <ul className={`${card} divide-y divide-line`}>
                   {list.map((r) => {
                     const lowNow = r.readiness?.score != null && r.readiness.score <= LOW_READINESS;
                     const track = `/tracking?athlete=${r.athlete.id}&block=${r.s.blockId}&week=${r.s.week}`;
                     return (
-                      <li key={r.athlete.id} className="flex flex-col gap-2 px-4 py-3">
+                      <li key={r.athlete.id} className="flex flex-col gap-2 py-2.5">
                         <div className="flex flex-wrap items-center gap-3">
-                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent">
-                            {r.athlete.name.slice(0, 1).toUpperCase()}
-                          </span>
                           <div className="min-w-[200px] flex-1">
                             <div className="flex flex-wrap items-baseline gap-2">
                               <Link href={track} className="text-[14px] font-semibold hover:text-accent">
@@ -140,9 +136,7 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
                             <div className="mt-0.5 truncate text-[12px] text-muted">{r.lifts}</div>
                           </div>
                           <span
-                            className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] ${
-                              lowNow ? "bg-miss/15 text-miss" : r.readiness?.score != null ? "bg-surface-3 text-muted" : "bg-surface-3 text-muted-2"
-                            }`}
+                            className={`whitespace-nowrap text-[12px] ${lowNow ? "text-miss" : r.readiness?.score != null ? "text-muted" : "text-muted-2"}`}
                           >
                             {r.readiness?.score != null ? t("Readiness {n}/5", { n: r.readiness.score }) : t("No check-in yet")}
                           </span>
@@ -160,25 +154,25 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
                             </span>
                           </div>
                           <div className="flex gap-1.5">
-                            <Link href={overviewHref("chat", r.athlete.id)} className="rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted hover:border-accent hover:text-accent">
+                            <Link href={overviewHref("chat", r.athlete.id)} className="btn text-muted">
                               {t("Message")}
                             </Link>
                             {r.status !== "next" && (
-                              <Link href={track} className="rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted hover:border-accent hover:text-accent">
+                              <Link href={track} className="btn text-muted">
                                 {t("Review")}
                               </Link>
                             )}
                           </div>
                         </div>
                         {lowNow && r.status === "next" && (
-                          <div className="ml-11 flex flex-wrap items-center gap-2 rounded-lg border border-miss/35 bg-miss/[0.06] px-3 py-2 text-[12.5px]">
+                          <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-miss">
                             <span className="min-w-[240px] flex-1">
                               {t("Readiness {n}/5 before training", { n: r.readiness!.score! })}
                               {r.readiness!.low.length > 0 && ` — ${r.readiness!.low.map((l) => `${l.label.toLowerCase()} ${l.value}`).join(", ")}`}
                             </span>
                             <Link
                               href={`/programming?athlete=${r.athlete.id}&phase=${r.s.blockId}`}
-                              className="rounded-lg bg-accent px-3 py-1 text-[12px] font-medium text-white hover:opacity-90"
+                              className="btn-pri"
                             >
                               {t("Adjust today's session")}
                             </Link>
@@ -199,8 +193,8 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3">
-          <section className={`${card} p-4`}>
-            <h2 className={heading}>{t("AGENDA")}</h2>
+          <section className={`${card} py-3`}>
+            <h2 className={heading}>{t("Agenda")}</h2>
             <ul className="mt-3 flex flex-col gap-3 text-[12.5px]">
               {meetings.length + moved.length + meets.length === 0 && <li className="text-muted-2">{t("Nothing on the calendar this week.")}</li>}
               {meetings.map((m) => (
@@ -241,14 +235,14 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
             </ul>
           </section>
 
-          <section className={`${card} p-4`}>
-            <h2 className={heading}>{t("SINCE YESTERDAY")}</h2>
+          <section className={`${card} py-3`}>
+            <h2 className={heading}>{t("Since yesterday")}</h2>
             <ul className="mt-3 flex flex-col gap-2 text-[12.5px]">
               <li className="flex items-baseline gap-2">
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-pr" />
                 {prs.length === 0
                   ? t("No PRs")
-                  : t("{n} PRs — {list}", {
+                  : t("{n} PRs: {list}", {
                       n: prs.length,
                       list: prs
                         .slice(0, 3)
@@ -275,8 +269,8 @@ export function TodayPane({ data, athletes, now }: { data: OverviewData; athlete
             </ul>
           </section>
 
-          <section className={`${card} p-4`}>
-            <h2 className={heading}>{t("TOMORROW")}</h2>
+          <section className={`${card} py-3`}>
+            <h2 className={heading}>{t("Tomorrow")}</h2>
             <p className="mt-3 text-[13px]">
               <b>{tomorrowList.length}</b> <span className="text-muted">{t(tomorrowList.length === 1 ? "session planned" : "sessions planned")}</span>
             </p>

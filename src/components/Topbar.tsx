@@ -333,7 +333,7 @@ export function Topbar({
             >
               <span className="truncate">{program.name}</span>
               {!overlapsSettled(pairs, chosen) && (
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" title={t("Programs overlap — pick the one to train")} />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" title={t("Programs overlap. Pick the one to train")} />
               )}
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
                 <path d="M6 9l6 6 6-6" />
@@ -1135,8 +1135,8 @@ function GapChip({
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} width={260}>
         <p className="text-[11px] leading-snug text-muted">
           {isBreak
-            ? t("{gap} between “{previous}” and “{phase}” — no training then.", { gap: describeGap(days), previous, phase })
-            : t("“{phase}” starts before “{previous}” ends — both would run at once.", { previous, phase })}
+            ? t("{gap} between “{previous}” and “{phase}”: no training then.", { gap: describeGap(days), previous, phase })
+            : t("“{phase}” starts before “{previous}” ends, so both would run at once.", { previous, phase })}
         </p>
         <div className="mt-2.5 flex flex-col gap-1.5">
           <button
@@ -1160,9 +1160,6 @@ function GapChip({
             {isBreak ? t("Keep the break (rest / vacation)") : t("Leave it")}
           </button>
         </div>
-        <p className="mt-2 text-[11px] leading-snug text-muted-2">
-          {t("Phases after it move by the same amount, keeping their spacing.")}
-        </p>
       </Popover>
     </>
   );
@@ -1327,7 +1324,7 @@ function MondayHint({ date }: { date: string }) {
   if (!date || start === date) return null;
   return (
     <div className="mt-1 text-[11px] text-muted-2">
-      {t("Starts on that week’s {day} — {date}", { day: t(WEEKDAYS[weekdayOf(start)]), date: formatDate(start) })}
+      {t("Starts on that week’s {day}, {date}", { day: t(WEEKDAYS[weekdayOf(start)]), date: formatDate(start) })}
     </div>
   );
 }

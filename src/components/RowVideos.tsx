@@ -75,8 +75,8 @@ export function RowVideos({ rowId, exercise, videos }: { rowId: string; exercise
         }}
         title={
           videos.length
-            ? plural(videos.length, "{n} video — click to watch, or drop more here", "{n} videos — click to watch, or drop more here")
-            : t("Attach a video — click, or drop one here")
+            ? plural(videos.length, "{n} video. Click to watch, or drop more here", "{n} videos. Click to watch, or drop more here")
+            : t("Attach a video: click, or drop one here")
         }
         className={`flex h-[38px] cursor-pointer items-center gap-1 rounded-md border px-1 outline-none focus-visible:ring-1 focus-visible:ring-accent ${
           dragging

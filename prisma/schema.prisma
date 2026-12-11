@@ -472,6 +472,9 @@ model CheckinPhoto {
   storageKey  String    @unique
   /// Set once the upload is in; until then the row is only a reservation.
   uploadedAt  DateTime?
+  /// 30 days after a coach's desktop app first saved its copy; the daily cron then deletes
+  /// the file from storage. Server-only, never synced.
+  purgeAt     DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -622,6 +625,9 @@ model AthleteVideo {
   storageKey  String    @unique
   /// Set once the upload is in; until then the row is only a reservation.
   uploadedAt  DateTime?
+  /// 30 days after a coach's desktop app first saved its copy; the daily cron then deletes
+  /// the file from storage. Server-only, never synced.
+  purgeAt     DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?

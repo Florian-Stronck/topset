@@ -39,19 +39,19 @@ export function InsightsPane({ data, names }: { data: OverviewData; names: Map<s
     const better = delta === null || delta === 0 ? null : good === "up" ? delta > 0 : good === "down" ? delta < 0 : Math.abs(now!) < Math.abs(before!);
     return {
       label,
-      value: now === null ? "—" : show(now),
+      value: now === null ? "" : show(now),
       delta: delta === null ? t("nothing to compare yet") : delta === 0 ? t("same as last week") : t("{d}{u} vs last week", { d: signed(delta), u: unit }),
       tone: better === null ? "plain" : better ? "ok" : "warn",
       values,
     };
   };
   const kpis: Kpi[] = [
-    kpi(t("SETS DONE"), done, (n) => `${n}%`, "up", ` ${t("pts")}`),
-    kpi(t("RPE VS PLAN"), drift, signed, "near0"),
-    kpi(t("READINESS"), readiness, (n) => n.toFixed(1), "up"),
-    kpi(t("SESSIONS LOGGED"), logged, String, "up"),
+    kpi(t("Sets done"), done, (n) => `${n}%`, "up", ` ${t("pts")}`),
+    kpi(t("RPE vs plan"), drift, signed, "near0"),
+    kpi(t("Readiness"), readiness, (n) => n.toFixed(1), "up"),
+    kpi(t("Sessions logged"), logged, String, "up"),
     // PRs only reach back two weeks.
-    kpi(t("PRS"), prs.map((n, i) => (i < prs.length - 2 ? null : n)), String, "up"),
+    kpi(t("PRs"), prs.map((n, i) => (i < prs.length - 2 ? null : n)), String, "up"),
   ];
 
   const lift = (l: LiftKey) => t(LIFT_LABEL[l]);
@@ -59,7 +59,7 @@ export function InsightsPane({ data, names }: { data: OverviewData; names: Map<s
     .flatMap((row) =>
       suggestionsFor(row, {
         rundown: (from, to, d) => ({
-          title: t("{name} looks run down — a lighter week?", { name: row.name }),
+          title: t("{name} looks run down. A lighter week?", { name: row.name }),
           why:
             t("Readiness went from {from} to {to} over the last weeks", { from: from.toFixed(1), to: to.toFixed(1) }) +
             (d !== null && d > 0 ? t(", while RPE ran {d} over the plan", { d: signed(d) }) : "") +
@@ -81,7 +81,7 @@ export function InsightsPane({ data, names }: { data: OverviewData; names: Map<s
         }),
         push: (d) => ({
           title: t("{name} has room to push", { name: row.name }),
-          why: t("Logged RPE ran {d} under the plan two weeks running — the targets may be light.", { d: signed(d) }),
+          why: t("Logged RPE ran {d} under the plan two weeks running. The targets may be light.", { d: signed(d) }),
         }),
       }).map((s) => ({ ...s, athlete: row.name, href: s.max ? row.href : row.programHref, unit: row.unit, phaseId: row.phaseId, onPhase: s.max ? row.lifts[s.max.lift].onPhase : false })),
     )

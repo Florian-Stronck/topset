@@ -211,124 +211,101 @@ export function OverviewMain({ items, rows, today }: { items: InboxItem[]; rows:
   return (
     <>
       <section ref={queue} data-tour="inbox" aria-label={t("Needs you")} className="mt-5 scroll-mt-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex items-baseline gap-2">
-            <span className={`text-[26px] font-semibold tabular-nums ${open.length === 0 ? "text-ok" : urgent > 0 ? "text-miss" : "text-warn"}`}>{open.length}</span>
-            <span className="text-[13px] text-muted">
-              {open.length === 0 ? t("all caught up") : t(open.length === 1 ? "thing needs you" : "things need you")}
-              {urgent > 0 && <span className="text-miss"> · {t("{n} today", { n: urgent })}</span>}
-              {snoozed.length > 0 && <span className="text-muted-2"> · {t("{n} snoozed", { n: snoozed.length })}</span>}
-            </span>
-          </div>
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 className="text-[14px] font-semibold">{t("Needs you")}</h2>
+          <span className="text-[13px] text-muted-2">
+            {open.length === 0
+              ? t("All caught up.")
+              : urgent > 0
+                ? t(urgent === open.length ? "{n}, all of them today." : "{n}, {u} of them today.", { n: open.length, u: urgent })
+                : t("{n} waiting.", { n: open.length })}
+            {snoozed.length > 0 && ` ${t("{n} snoozed.", { n: snoozed.length })}`}
+          </span>
           {athleteName && (
-            <button
-              type="button"
-              onClick={() => setAthlete(null)}
-              className="flex items-center gap-1.5 rounded-full border border-accent/60 bg-surface-2 px-3 py-1 text-[12px]"
-            >
-              {athleteName}
-              <span aria-label={t("Show every athlete")} className="text-muted">
-                ×
-              </span>
+            <button type="button" onClick={() => setAthlete(null)} className="btn" title={t("Show every athlete")}>
+              {athleteName} <span aria-label={t("Show every athlete")} className="text-muted">×</span>
             </button>
           )}
-          <div role="toolbar" aria-label={t("Filter")} className="ml-auto flex flex-wrap gap-1.5">
+          <div role="toolbar" aria-label={t("Filter")} className="seg ml-auto">
             {FILTERS.filter((f) => f.id === "all" || (counts.get(f.id) ?? 0) > 0).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] ${
-                  filter === f.id ? "border-accent/60 bg-surface-2 text-foreground" : "border-border bg-surface text-muted hover:text-foreground"
-                }`}
-              >
-                {t(f.label)}
-                <span className="font-semibold tabular-nums text-foreground">{counts.get(f.id)}</span>
+              <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                {t(f.label)} <span className="tabular-nums">{counts.get(f.id)}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.5fr)]">
-          <div className="flex max-h-[520px] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface">
-            <ul aria-label={t("Queue")} className="min-h-0 flex-1 divide-y divide-border/60 overflow-auto">
+        <div className="grid border-y border-border lg:grid-cols-[minmax(320px,440px)_minmax(0,1fr)]">
+          <div className="flex max-h-[520px] min-w-0 flex-col border-line lg:border-r">
+            <ul aria-label={t("Queue")} className="min-h-0 flex-1 overflow-auto">
               {shown.length === 0 && (
-                <li className="px-4 py-8 text-center text-[12px] text-muted-2">
-                  {showSnoozed ? t("Nothing snoozed.") : t("Nothing here — all caught up.")}
-                </li>
+                <li className="px-3 py-8 text-[12px] text-muted-2">{showSnoozed ? t("Nothing snoozed.") : t("Nothing here, all caught up.")}</li>
               )}
               {shown.map((item) => {
                 const on = item === current;
                 return (
-                  <li key={item.key}>
+                  <li key={item.key} className="border-b border-line">
                     <div
-                      className={`flex cursor-pointer gap-2.5 px-3.5 py-2.5 ${on ? "bg-surface-3" : "hover:bg-surface-2"} ${showSnoozed ? "opacity-70" : ""}`}
+                      className={`flex cursor-pointer items-center gap-3 px-3 py-2 ${on ? "bg-seg" : "hover:bg-seg/60"} ${showSnoozed ? "opacity-70" : ""}`}
                       onClick={() => setPicked(item.key)}
                     >
-                      <span
-                        aria-hidden
-                        className={`mt-1.5 size-2 shrink-0 rounded-full ${item.urgent ? "bg-miss" : item.kind === "pr" ? "bg-pr" : "bg-warn"}`}
-                      />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex items-baseline gap-2">
-                          <button type="button" aria-current={on || undefined} onClick={() => setPicked(item.key)} className="truncate text-left text-[13px] font-semibold">
-                            {item.athlete}
-                          </button>
-                          <span className="shrink-0 text-[9.5px] tracking-[0.14em] text-muted-2">{t(KIND_LABEL[item.kind])}</span>
-                          <span suppressHydrationWarning className="ml-auto shrink-0 text-[11px] text-muted-2">
-                            {ago(item.at)}
-                          </span>
-                        </span>
-                        <span className={`line-clamp-2 text-[12.5px] leading-snug ${on ? "text-foreground" : "text-muted"}`}>{item.text}</span>
-                        {showSnoozed ? (
-                          <span className="mt-1 flex">
-                            <button type="button" onClick={() => unsnooze(item)} className="rounded-md border border-border px-2.5 py-0.5 text-[11.5px] hover:border-accent hover:text-accent">
-                              {t("Bring back")}
-                            </button>
-                          </span>
-                        ) : item.kind === "meeting" && item.meetingId ? (
-                          <span className="mt-1 flex gap-1.5">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                clear(item);
-                                start(() => answerAthleteMeeting(item.meetingId!, true).then(() => router.refresh()));
-                              }}
-                              className="rounded-md bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-white hover:opacity-90"
-                            >
-                              {t("Accept")}
-                            </button>
-                          </span>
-                        ) : item.kind === "move" && item.moveId ? (
-                          <span className="mt-1 flex gap-1.5">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                clear(item);
-                                start(() => markMovesSeen(item.athleteId, [item.moveId!]).then(() => router.refresh()));
-                              }}
-                              className="rounded-md border border-border px-2.5 py-0.5 text-[11.5px] hover:border-accent hover:text-accent"
-                            >
-                              {t("Got it")}
-                            </button>
-                          </span>
-                        ) : null}
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <button
+                          type="button"
+                          aria-current={on || undefined}
+                          onClick={() => setPicked(item.key)}
+                          className="truncate text-left text-[13px] font-semibold"
+                        >
+                          {item.athlete}
+                        </button>
+                        <span className="truncate text-[11.5px] text-muted-2">{item.text}</span>
                       </span>
+                      <span className="flex shrink-0 flex-col items-end gap-0.5 text-[12px] text-muted">
+                        <span className={item.urgent ? "text-miss" : ""}>{t(KIND_LABEL[item.kind])}</span>
+                        <span suppressHydrationWarning className="text-[11px] text-muted-2">
+                          {ago(item.at)}
+                        </span>
+                      </span>
+                      {showSnoozed ? (
+                        <button type="button" onClick={() => unsnooze(item)} className="btn shrink-0">
+                          {t("Bring back")}
+                        </button>
+                      ) : item.kind === "meeting" && item.meetingId ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            clear(item);
+                            start(() => answerAthleteMeeting(item.meetingId!, true).then(() => router.refresh()));
+                          }}
+                          className="btn-pri shrink-0"
+                        >
+                          {t("Accept")}
+                        </button>
+                      ) : item.kind === "move" && item.moveId ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            clear(item);
+                            start(() => markMovesSeen(item.athleteId, [item.moveId!]).then(() => router.refresh()));
+                          }}
+                          className="btn shrink-0"
+                        >
+                          {t("Got it")}
+                        </button>
+                      ) : null}
                     </div>
                   </li>
                 );
               })}
             </ul>
-            <div className="flex items-center justify-between border-t border-border px-3.5 py-2 text-[11.5px] text-muted">
+            <div className="flex items-center justify-between gap-3 px-3 py-2 text-[12px] text-muted">
               <button type="button" onClick={() => setShowSnoozed((s) => !s)} className="hover:text-foreground">
-                {showSnoozed ? `← ${t("Back to the inbox")}` : t("Snoozed · {n}", { n: snoozed.length })}
+                {showSnoozed ? t("Back to the inbox") : t("Snoozed {n}", { n: snoozed.length })}
               </button>
-              <span className="text-muted-2">
-                <kbd className="font-mono">J</kbd>/<kbd className="font-mono">K</kbd> {t("move")} · <kbd className="font-mono">E</kbd> {t("done")} ·{" "}
-                <kbd className="font-mono">S</kbd> {t("snooze")} · <kbd className="font-mono">R</kbd> {t("reply")}
+              <span className="text-[11px] text-muted-2">
+                J K {t("move")} · E {t("done")} · S {t("snooze")} · R {t("reply")}
               </span>
             </div>
           </div>
@@ -342,30 +319,21 @@ export function OverviewMain({ items, rows, today }: { items: InboxItem[]; rows:
               onSnooze={(forever) => (showSnoozed ? unsnooze(current) : snooze(current, forever))}
             />
           ) : (
-            <div className="grid place-items-center rounded-xl border border-dashed border-border px-4 py-10 text-[12px] text-muted-2">
-              {t("Pick something from the queue.")}
-            </div>
+            <div className="px-5 py-10 text-[12px] text-muted-2">{t("Pick something from the queue.")}</div>
           )}
         </div>
       </section>
 
-      <section aria-label={t("Roster")} className="mt-8 scroll-mt-4">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <h2 className="mr-2 text-[11px] tracking-[0.16em] text-muted-2">{t("ROSTER")}</h2>
-          <div role="tablist" aria-label={t("Views")} className="flex flex-wrap gap-1">
+      <section aria-label={t("Roster")} className="mt-7 scroll-mt-4">
+        <div className="mb-2 flex flex-wrap items-center gap-3">
+          <h2 className="text-[14px] font-semibold">{t("Roster")}</h2>
+          <div role="tablist" aria-label={t("Views")} className="seg">
             {ROSTER_VIEWS.map((v) => {
               const n = rows.filter((r) => inView(r, v.id, needsOf(r.id).count)).length;
               if (v.id !== "all" && n === 0) return null;
               return (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v.id}
-                  onClick={() => setView(v.id)}
-                  className={`rounded-lg px-2.5 py-1 text-[12px] ${view === v.id ? "bg-surface-3 text-foreground" : "text-muted hover:text-foreground"}`}
-                >
-                  {t(v.label)} <span className="ml-0.5 tabular-nums text-muted-2">{n}</span>
+                <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}>
+                  {t(v.label)} <span className="tabular-nums">{n}</span>
                 </button>
               );
             })}
@@ -378,19 +346,19 @@ export function OverviewMain({ items, rows, today }: { items: InboxItem[]; rows:
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("Search athletes")}
             aria-label={t("Search athletes")}
-            className="w-48 rounded-full border border-border bg-surface px-3 py-1 text-[12px] outline-none placeholder:text-muted-2 focus:border-accent"
+            className="field w-48 placeholder:text-muted-2"
           />
-          <button
-            type="button"
-            aria-pressed={grouped}
-            onClick={() => setGrouped((g) => !g)}
-            className={`rounded-lg border px-2.5 py-1 text-[12px] ${grouped ? "border-accent/60 bg-surface-2 text-foreground" : "border-border bg-surface text-muted hover:text-foreground"}`}
-          >
-            {t("Group by phase")}
-          </button>
+          <div role="group" aria-label={t("Group by phase")} className="seg">
+            <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>
+              {t("By phase")}
+            </button>
+            <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>
+              {t("None")}
+            </button>
+          </div>
         </div>
         {visible.length === 0 ? (
-          <div className="rounded-xl border border-border bg-surface px-4 py-6 text-center text-[12px] text-muted-2">
+          <div className="border-y border-border py-6 text-[12px] text-muted-2">
             {rows.length === 0 ? t("No athletes yet.") : t("No athlete matches.")}
           </div>
         ) : (
@@ -405,7 +373,6 @@ export function OverviewMain({ items, rows, today }: { items: InboxItem[]; rows:
             average={visible}
           />
         )}
-        <p className="mt-2 text-[11px] text-muted-2">{t("e1RM: the best estimate of the last 4 weeks, and its change on the 4 weeks before. Lines run over the last 8 weeks.")}</p>
       </section>
     </>
   );

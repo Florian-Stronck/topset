@@ -1,10 +1,11 @@
 "use strict";
 
-const { app, BrowserWindow, Menu, Tray, shell, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, Tray, shell, dialog, ipcMain, nativeImage } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const net = require("node:net");
 const { fork } = require("node:child_process");
+const crypto = require("node:crypto");
 
 const { migrate, ensureCoach } = require("./migrate");
 
@@ -410,6 +411,38 @@ function applyInstallerChoices(db, file) {
   }
 }
 
+/** Matches LOGO_MAX_PX in SettingsView: exports draw the logo at most 44 pt tall. */
+const LOGO_MAX_PX = 220;
+
+/**
+ * Logos uploaded before Settings scaled them down sit full size in the coach's settings,
+ * which are rewritten whole on every change: a 2460 px logo made each save rewrite ~215 KB.
+ * Scaled once here; sync carries the smaller one up like any other settings change.
+ */
+function shrinkStoredLogo(db) {
+  try {
+    const row = db.prepare(`SELECT id, settings FROM "Coach" LIMIT 1`).get();
+    if (!row) return;
+    const settings = JSON.parse(row.settings || "{}");
+    const logo = settings.branding?.logo;
+    const m = typeof logo === "string" && /^data:image\/(png|jpeg);base64,/.exec(logo);
+    if (!m) return;
+    const image = nativeImage.createFromDataURL(logo);
+    const { width, height } = image.getSize();
+    const scale = Math.min(1, LOGO_MAX_PX / height, (LOGO_MAX_PX * 4) / width);
+    if (!height || scale === 1) return;
+    const small = image.resize({ width: Math.round(width * scale), height: Math.round(height * scale), quality: "best" });
+    const bytes = m[1] === "png" ? small.toPNG() : small.toJPEG(90);
+    const next = `data:image/${m[1]};base64,${bytes.toString("base64")}`;
+    if (next.length >= logo.length) return;
+    settings.branding.logo = next;
+    db.prepare(`UPDATE "Coach" SET settings = ? WHERE id = ?`).run(JSON.stringify(settings), row.id);
+  } catch (error) {
+    // A logo that won't scale stays as it was; it must not keep the app from opening.
+    console.error("[topset] logo shrink failed", error);
+  }
+}
+
 /** Brings the database up to the schema this build expects before anything reads it. */
 async function prepareDatabase(file) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -438,6 +471,7 @@ async function prepareDatabase(file) {
     if (!dev) migrate(db, migrationsDir);
     ensureCoach(db);
     applyInstallerChoices(db, file);
+    shrinkStoredLogo(db);
   } finally {
     db.close();
   }
@@ -456,12 +490,28 @@ function showWindow() {
   window.focus();
 }
 
+/** The sync light, as the server last sent it: "saved", "saving", "error:<why>", or off. */
+function statusText(status) {
+  if (status === "saved") return "All changes saved";
+  if (status === "saving") return "Saving…";
+  if (status?.startsWith("error:")) return `Not synced: ${status.slice(6)}`;
+  return null;
+}
+
 /** The tray icon: Topset keeps running and syncing there while its window is closed. */
 function makeTray() {
   tray = new Tray(path.join(__dirname, "icon.ico"));
-  tray.setToolTip("Topset");
+  updateTray(null);
+  tray.on("click", showWindow);
+}
+
+function updateTray(status) {
+  const text = statusText(status);
+  // Windows cuts tooltips at 127 characters.
+  tray.setToolTip(text ? `Topset — ${text}`.slice(0, 127) : "Topset");
   tray.setContextMenu(
     Menu.buildFromTemplate([
+      ...(text ? [{ label: text, enabled: false }, { type: "separator" }] : []),
       { label: "Open Topset", click: showWindow },
       { type: "separator" },
       {
@@ -477,7 +527,6 @@ function makeTray() {
       { label: "Quit Topset", click: () => app.quit() },
     ]),
   );
-  tray.on("click", showWindow);
 }
 
 /** The window, on screen immediately with the splash in it — or hidden, when Windows started it. */
@@ -517,7 +566,45 @@ function openWindow() {
   return window;
 }
 
+/**
+ * Started by a packaged (MSIX) app — Claude's desktop app, say — Topset runs inside that
+ * app's container, where Windows sends new files in %APPDATA% to a private copy while
+ * existing ones stay shared. The database's main file and its WAL then land on different
+ * sides, and SQLite merges pages from two versions of it: that is how it was corrupted,
+ * several times. A probe file shows it: written here, it turns up under the other app's
+ * LocalCache. Returns that app's folder name, or null.
+ */
+function containedBy(dataDir) {
+  if (dev || !process.env.LOCALAPPDATA) return null;
+  const probe = `topset-probe-${process.pid}-${Date.now()}`;
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, probe), "");
+    const packages = path.join(process.env.LOCALAPPDATA, "Packages");
+    const rel = path.relative(app.getPath("appData"), dataDir);
+    for (const name of fs.existsSync(packages) ? fs.readdirSync(packages) : []) {
+      if (fs.existsSync(path.join(packages, name, "LocalCache", "Roaming", rel, probe))) return name;
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    try {
+      fs.rmSync(path.join(dataDir, probe), { force: true });
+    } catch {}
+  }
+}
+
 async function start() {
+  const container = containedBy(path.dirname(databaseFile()));
+  if (container) {
+    await showDialog({
+      message: "Open Topset from the Start menu",
+      detail: `Topset was started from inside another app (${container.split("_")[0]}), where it can't safely open your data. Nothing was changed.`,
+    });
+    app.quit();
+    return;
+  }
   wakeServer();
   openWindow();
   makeTray();
@@ -533,6 +620,10 @@ async function start() {
   dropLegacyCloudKey();
 
   const port = await freePort();
+  // For the local MCP server (mcp/topset-mcp.mts): a new key each launch, handed to it in a
+  // file beside the database once the server is up. Only a caller that can read that file
+  // can write through /api/mcp.
+  const mcpKey = crypto.randomBytes(32).toString("hex");
 
   // The standalone build is a plain Node server; Electron runs it as one rather than
   // shipping a second copy of Node beside it.
@@ -552,9 +643,13 @@ async function start() {
       TURSO_AUTH_TOKEN: "",
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
+      TOPSET_MCP_KEY: mcpKey,
     },
     stdio: ["ignore", "pipe", "pipe", "ipc"],
   });
+
+  server.on("message", (m) => m?.status && tray && updateTray(m.status));
+  server.once("exit", () => tray && updateTray(null));
 
   let output = "";
   server.stdout?.on("data", (d) => {
@@ -567,6 +662,11 @@ async function start() {
   });
 
   await waitForServer(port, server, () => output);
+  try {
+    fs.writeFileSync(path.join(path.dirname(file), "topset-mcp.json"), JSON.stringify({ port, key: mcpKey }));
+  } catch (error) {
+    console.error("[topset] could not write topset-mcp.json:", error);
+  }
   await firstSync(server);
   // The root picks the screen: Settings' "Open on start", or wherever the coach left off.
   await window.loadURL(`http://127.0.0.1:${port}/`);

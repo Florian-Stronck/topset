@@ -36,6 +36,7 @@ import { DONE_WEEKS, liftTrends, TREND_DAYS, TREND_WEEKS, weeklyDone, weeklyDrif
 import { addDays, daysBetween } from "@/lib/schedule";
 import { activeSettings } from "@/lib/settings";
 import { syncEnabled } from "@/lib/sync";
+import { videoLists } from "@/lib/videos";
 import { readinessSeries } from "@/lib/tracking";
 
 /** Which inbox kind each roster flag files under. */
@@ -145,7 +146,7 @@ export async function loadOverview(
       add({
         key: `injury-${injury.id}-${injury.severity}`,
         kind: "wellness",
-        text: t("{injury} injury, {n}/5 — since {date}", { injury: injuryLabel(injury), n: injury.severity, date: formatDate(injury.day) }),
+        text: t("{injury} injury, {n}/5, since {date}", { injury: injuryLabel(injury), n: injury.severity, date: formatDate(injury.day) }),
         urgent: true,
         at: null,
         hrefLabel: t("See injury"),
@@ -162,6 +163,7 @@ export async function loadOverview(
       const sets = daySets(s.rows);
       const drift = rpeDrift(s.rows).mean;
       const filmed = videos.get(`${athlete.id}|${s.ymd}`) ?? [];
+      const files = videoLists(s.rows.map((r) => r.id));
       const lines: ReviewLine[] = s.rows
         .filter((r) => r.exercise.trim() !== "")
         .map((r) => {
@@ -184,7 +186,8 @@ export async function loadOverview(
                   : [],
             delta: rpeDelta(r),
             note: r.athleteNotes?.trim() || null,
-            video: filmed.includes(r.id),
+            video: filmed.includes(r.id) || r.id in files,
+            videos: files[r.id] ?? [],
           };
         });
       const notes = lines.filter((l) => l.note).length;

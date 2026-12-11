@@ -54,7 +54,7 @@ export function ScheduleCalendar({
   return (
     <section className="mt-5">
       <div className="flex items-center gap-2">
-        <h2 className="text-[11px] font-semibold tracking-[0.14em] text-muted-2">{t("CALENDAR")}</h2>
+        <h2 className="text-[14px] font-semibold">{t("Calendar")}</h2>
         <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={t("Previous month")} className="grid size-7 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-accent">
             <Chevron d="M15 6l-6 6 6 6" />
@@ -64,14 +64,14 @@ export function ScheduleCalendar({
             <Chevron d="M9 6l6 6-6 6" />
           </button>
           {month !== current && (
-            <button type="button" onClick={() => setMonth(current)} className="ml-1 rounded-lg px-2 py-1 text-[12px] text-accent hover:bg-surface-2">
+            <button type="button" onClick={() => setMonth(current)} className="ml-1 rounded-[4px] px-2 py-1 text-[12px] text-accent hover:bg-surface-2">
               {t("Today")}
             </button>
           )}
         </div>
       </div>
 
-      <div className="mt-2 overflow-hidden rounded-lg border border-border">
+      <div className="mt-2 overflow-hidden rounded-[4px] border border-border">
         <div className="grid grid-cols-7 border-b border-border bg-surface-2 text-[11px] text-muted-2">
           {Array.from({ length: 7 }, (_, i) => (
             <span key={i} className="px-2 py-1.5">

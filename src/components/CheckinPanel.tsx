@@ -61,7 +61,7 @@ export function CheckinPanel({
   return (
     <section id="checkins" className="scroll-mt-4">
       <div className="flex items-center gap-3">
-        <h2 className="text-[11px] tracking-[0.16em] text-muted-2">{t("CHECK-INS")}</h2>
+        <h2 className="text-[14px] font-semibold">{t("Check-ins")}</h2>
         <div className="ml-auto flex gap-1">
           {RANGES.map((n) => (
             <button
@@ -78,7 +78,7 @@ export function CheckinPanel({
       </div>
 
       {days.length === 0 ? (
-        <p className="mt-2 rounded-xl border border-dashed border-border px-4 py-4 text-[12px] text-muted-2">
+        <p className="mt-2 border-t border-line px-4 py-4 text-[12px] text-muted-2">
           {columns.length === 0
             ? t("No check-in questions yet. Add them on the athlete's card under Athletes.")
             : lowOnly
@@ -86,7 +86,7 @@ export function CheckinPanel({
               : t("Nothing answered in the last {n} days.", { n: range })}
         </p>
       ) : (
-        <div className="mt-2 overflow-x-auto rounded-xl border border-border">
+        <div className="mt-2 overflow-x-auto border-t border-border">
           <table className="w-full border-collapse text-[12px]">
             <thead>
               <tr className="bg-surface-2 text-left text-[11px] text-muted-2">

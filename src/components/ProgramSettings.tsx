@@ -94,9 +94,6 @@ export function ProgramSettings({
         </a>
         <ImportButton athleteId={athlete.id} className="flex-1" />
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-muted-2">
-        {t("Every phase of this program, its progression rules and their 1RMs. Logged weights and athlete notes stay behind.")}
-      </p>
 
       <div className="mt-4 flex items-center border-t border-border pt-3">
         <Confirm
@@ -131,7 +128,6 @@ export function PhaseSettings({
   const router = useRouter();
   const tracked = useTracked();
   const history = useHistory();
-  const unit = athlete.unit === "LB" ? "lb" : "kg";
   const openPhase = (id: string) => router.push(`/programming?athlete=${athlete.id}&phase=${id}`);
 
   function patchPhase(label: string, data: Parameters<typeof updateBlock>[1], was: Parameters<typeof updateBlock>[1]) {
@@ -172,7 +168,7 @@ export function PhaseSettings({
       <GapNotes program={program} phase={phase} />
 
       <div className="mt-4 text-[11px] tracking-[0.14em] text-muted-2">
-        {t("1RM — WHAT THIS PHASE IS CALCULATED FROM")}
+        {t("1RM: WHAT THIS PHASE IS CALCULATED FROM")}
       </div>
       <div className="mt-1.5 flex gap-1.5">
         {MAXES.map((m) => (
@@ -193,11 +189,8 @@ export function PhaseSettings({
           </Label>
         ))}
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-muted-2">
-        {t("In {unit}. Editing these moves this phase’s target weights only — the other phases, and {name}’s own 1RMs, stay as they are.", { unit, name: athlete.name })}
-      </p>
 
-      <div className="mt-4 text-[11px] tracking-[0.14em] text-muted-2">{t("NUTRITION — TARGETS PER DAY")}</div>
+      <div className="mt-4 text-[11px] tracking-[0.14em] text-muted-2">{t("NUTRITION: TARGETS PER DAY")}</div>
       <div className="mt-1.5 flex gap-1.5">
         {TARGETS.map((m) => (
           <Label key={m.key} text={t(m.label)} className="flex-1">
@@ -216,9 +209,6 @@ export function PhaseSettings({
           </Label>
         ))}
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-muted-2">
-        {t("Kcal, then grams. A day hits when calories land within 10% and protein reaches its target. The next phase starts with these.")}
-      </p>
 
       {program.phases.length > 1 && (
         <div className="mt-4 flex items-center border-t border-border pt-3">
@@ -277,7 +267,7 @@ function GapNotes({ program, phase }: { program: ProgramSummary; phase: PhaseSum
         >
           <span className="flex-1">
             {n.text}
-            {n.days > 0 ? t(" — no training then. Fine for rest or vacation.") : t(" — both phases would run at once.")}
+            {n.days > 0 ? t(": no training then. Fine for rest or vacation.") : t(": both phases would run at once.")}
           </span>
           <button
             type="button"

@@ -1,4 +1,5 @@
 import { Sidebar } from "@/components/Sidebar";
+import { SHELL_MAX_WIDTH } from "@/lib/layout";
 import { OverviewMain } from "@/components/overview/OverviewMain";
 import { OverviewTabs } from "@/components/OverviewTabs";
 import { loadOverview } from "@/app/overview/data";
@@ -34,12 +35,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       <Sidebar athletes={athletes} coachUsername={coach.username} coachName={coach.name} section="overview" />
 
       <main className="min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-[1400px] px-6 py-7">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight">{t("Overview")}</h1>
-            <p className="mt-1 text-[12px] text-muted">
-              {now.toLocaleDateString(LOCALE[settings.language], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-              {" · "}
+        <div style={{ maxWidth: SHELL_MAX_WIDTH }} className="mx-auto w-full px-7 py-[22px]">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h1 className="text-[20px] font-semibold">{t("Overview")}</h1>
+            <p className="text-[13px] text-muted-2">
+              {now.toLocaleDateString(LOCALE[settings.language], { weekday: "long", day: "numeric", month: "long" })},{" "}
               {t(athletes.length === 1 ? "{n} athlete" : "{n} athletes", { n: athletes.length })}
             </p>
           </div>

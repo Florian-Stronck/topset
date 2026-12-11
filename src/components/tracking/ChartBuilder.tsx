@@ -35,7 +35,7 @@ function Bound({ value, onChange, label }: { value: number | null | undefined; o
       placeholder={t("auto")}
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-      className="w-20 rounded-lg border border-border bg-surface-2 px-2 py-1 text-[12px] outline-none focus:border-accent"
+      className="w-20 rounded-[4px] border border-border bg-surface-2 px-2 py-1 text-[12px] outline-none focus:border-accent"
     />
   );
 }
@@ -96,7 +96,7 @@ export function ChartBuilder({
   const scatter = spec.kind === "scatter";
   const hasRight = spec.metrics.some((m) => m.axis === "right");
 
-  const field = "rounded-lg border border-border bg-surface-2 px-2 py-1 text-[12px] outline-none focus:border-accent";
+  const field = "rounded-[4px] border border-border bg-surface-2 px-2 py-1 text-[12px] outline-none focus:border-accent";
   const chip = "rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted hover:border-accent hover:text-accent";
   const check = (on: boolean | undefined, onChange: (v: boolean) => void, text: string) => (
     <label className="flex items-center gap-1.5 text-[12px] text-muted">
@@ -137,7 +137,7 @@ export function ChartBuilder({
                       type="button"
                       onClick={() => setPicked(p.key)}
                       onDoubleClick={() => onSave(fromPreset(p))}
-                      className={`w-full rounded-lg px-3 py-2 text-left ${p.key === picked ? "bg-accent-soft" : "hover:bg-surface-2"}`}
+                      className={`w-full rounded-[4px] px-3 py-2 text-left ${p.key === picked ? "bg-accent-soft" : "hover:bg-surface-2"}`}
                     >
                       <div className="text-[12px] font-medium">{t(p.title)}</div>
                       <div className="text-[11px] text-muted-2">{t(p.note)}</div>
@@ -167,7 +167,6 @@ export function ChartBuilder({
                     set(kind === "scatter" && spec.metrics.length < 2 ? { kind, metrics: [...spec.metrics, { id: metrics.defs.find((d) => d.id !== spec.metrics[0]?.id)?.id ?? spec.metrics[0].id, trend: true }] } : { kind })
                   }
                 />
-                {scatter && <p className="text-[11px] text-muted-2">{t("The first measure runs across; every other one is plotted up against it, a dot per day or week both were logged.")}</p>}
                 {!pie && !scatter && (
                   <div className="flex flex-wrap gap-1.5">
                     <span className="self-center text-[11px] text-muted-2">{t("Make every measure:")}</span>
@@ -194,8 +193,8 @@ export function ChartBuilder({
                     const def = defs.get(m.id);
                     const type = m.type ?? "line";
                     return (
-                      <div key={i} className="rounded-lg border border-border p-2">
-                        {scatter && <div className="mb-1 text-[10px] tracking-[0.12em] text-muted-2">{i === 0 ? t("ACROSS (X)") : t("UP (Y)")}</div>}
+                      <div key={i} className="rounded-[4px] border border-border p-2">
+                        {scatter && <div className="mb-1 text-[12px] text-muted-2">{i === 0 ? t("Across (x)") : t("Up (y)")}</div>}
                         <div className="flex items-center gap-1.5">
                           <input
                             type="color"
@@ -267,8 +266,8 @@ export function ChartBuilder({
                 )}
               </div>
 
-              <div className="space-y-2 rounded-lg border border-border p-3">
-                <div className="text-[11px] tracking-[0.12em] text-muted-2">{t("OPTIONS")}</div>
+              <div className="space-y-2 rounded-[4px] border border-border p-3">
+                <div className="text-[12px] text-muted-2">{t("Options")}</div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   {!pie && !scatter && check(spec.stack, (stack) => set({ stack }), t("Stack bars on the same axis"))}
                   {!pie && !scatter && check(spec.labels, (labels) => set({ labels }), t("Show values"))}

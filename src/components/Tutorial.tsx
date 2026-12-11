@@ -45,7 +45,7 @@ const tour = (name: string) => `[data-tour="${name}"]`;
 const STEPS: Step[] = [
   {
     title: "Welcome to Topset",
-    body: "Let's write your first program together, then take a quick look round. You do each step in the app, and the tour moves on by itself once it's done. It takes about five minutes.",
+    body: "Write your first program, then take a quick look round. You do each step in the app, and the tour moves on by itself once it's done. It takes about five minutes.",
   },
   {
     target: [tour("roster")],
@@ -114,7 +114,7 @@ const STEPS: Step[] = [
     page: "athletes",
     target: [tour("athlete-link")],
     title: "The athlete's link",
-    body: "Send an athlete their link. On their phone they see the plan, log what they lifted and answer check-ins — nothing to install.",
+    body: "Send an athlete their link. On their phone they see the plan, log what they lifted and answer check-ins. Nothing to install.",
   },
   {
     page: "tracking",

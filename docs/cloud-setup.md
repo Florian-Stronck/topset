@@ -90,12 +90,12 @@ Backups and **Restore** work on the local file. A coach's sign-in is kept in `to
 
 Athletes can attach videos of their sets in the athlete app. The videos are never stored in the database. They go into a storage bucket, straight from the phone. The database only keeps a small row per video: which exercise it's of, and where the file is.
 
-The recommended bucket is **Cloudflare R2**. It's free up to 10 GB, and downloads are always free. Before uploading, the phone shrinks each clip to 720p (about 4 MB for a 20 s set). The bucket deletes videos after 30 days. Each coach's desktop app downloads its athletes' videos into `topset-videos` long before that, so they're kept on the coach's computer.
+The recommended bucket is **Cloudflare R2**. It's free up to 10 GB, and downloads are always free. Before uploading, the phone shrinks each clip to 720p (about 4 MB for a 20 s set). Each coach's desktop app downloads its athletes' videos into `topset-videos`, so they're kept on the coach's computer. The server deletes a file from the bucket 30 days after the athlete's own coach downloaded it, and the bucket deletes anything never downloaded after 90 days.
 
 **What to expect:** at about 450 filmed sets a week (15 athletes filming 2–4 top sets of 2–3 exercises, 4 days a week), 30 days of videos is about 8 GB. That fits in R2's free tier. The database grows by under 1 MB a month.
 
 1. In the Cloudflare dashboard, go to **R2** and create a bucket, for example `topset-videos`.
-2. **Settings → Object lifecycle rules → Add rule**: delete objects **30 days** after upload, for the whole bucket.
+2. **Settings → Object lifecycle rules → Add rule**: delete objects **90 days** after upload, for the whole bucket (leave the prefix empty).
 3. **Settings → CORS policy**: allow the athlete app to upload and play videos. Replace the origin with your server address:
 
    ```json

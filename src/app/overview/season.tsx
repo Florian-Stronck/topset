@@ -14,7 +14,7 @@ export { SEASON_WEEKS };
 /** How close a meet has to be for its prep card. */
 const PREP_DAYS = 56;
 
-const card = "rounded-xl border border-border bg-surface";
+const card = "border-t border-border";
 const LIFTS: MeetLift[] = ["SQUAT", "BENCH", "DEADLIFT"];
 const LIFT_NAME: Record<MeetLift, string> = { SQUAT: "Squat", BENCH: "Bench", DEADLIFT: "Deadlift" };
 
@@ -48,7 +48,7 @@ export function SeasonPane({
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          {prep.length === 0 && <p className={`${card} px-4 py-6 text-center text-[12px] text-muted-2`}>{t("No meets in the next 8 weeks.")}</p>}
+          {prep.length === 0 && <p className="py-6 text-[12px] text-muted-2">{t("No meets in the next 8 weeks.")}</p>}
           {prep.map((m) => {
             const a = athletes.find((x) => x.id === m.athleteId)!;
             const row = data.rows.find((r) => r.id === m.athleteId);
@@ -80,61 +80,60 @@ export function SeasonPane({
                           ? t("Not enough weigh-ins to project bodyweight")
                           : projected <= limit
                             ? t("On track: {w} {u} at weigh-in", { w: projected, u: unit })
-                            : t("Trend says {w} {u} at weigh-in — {n} over", { w: projected, u: unit, n: Math.round((projected - limit) * 10) / 10 }),
+                            : t("Trend says {w} {u} at weigh-in, {n} over", { w: projected, u: unit, n: Math.round((projected - limit) * 10) / 10 }),
                     },
                   ]
                 : []),
             ];
             return (
-              <section key={m.id} className={`${card} flex flex-col gap-4 p-4`}>
+              <section key={m.id} className={`${card} flex flex-col gap-4 py-3`}>
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <span aria-hidden className="size-2.5 rotate-45 rounded-[2px] bg-cal-meet" />
                   <h2 className="text-[15px] font-semibold">
-                    {a.name} · {m.name}
+                    {a.name}, {m.name}
                   </h2>
                   <span className="text-[12px] text-muted">
-                    {weekdayShort(weekdayOf(day))} {formatDate(day)} · {t("{n} days", { n: daysBetween(today, day) })}
-                    {m.weightClass && ` · ${m.weightClass}`}
+                    {weekdayShort(weekdayOf(day))} {formatDate(day)}, {t("{n} days", { n: daysBetween(today, day) })}
+                    {m.weightClass && `, ${m.weightClass}`}
                   </span>
                   <Link
                     href={`/competition?athlete=${a.id}&meet=${m.id}`}
-                    className="ml-auto rounded-lg border border-border px-3 py-1 text-[12px] text-muted hover:border-accent hover:text-accent"
+                    className="ml-auto btn text-muted"
                   >
-                    {t("Open meet")} →
+                    {t("Open meet")}
                   </Link>
                 </div>
-                <div className="flex flex-wrap gap-6">
-                  <div>
-                    <div className="text-[10px] tracking-[0.14em] text-muted-2">{t("PLANNED TOTAL")}</div>
-                    <div className="text-[24px] font-semibold tabular-nums">{total === null ? "—" : `${total} ${unit}`}</div>
-                    <div className="text-[12px] text-muted">
-                      {score !== null && `${scoreName()} ≈ ${Math.round(score)} · `}
-                      {e1rmTotal !== null ? t("e1RM total {n}", { n: e1rmTotal }) : t("no e1RM yet")}
-                    </div>
-                  </div>
-                  <table className="min-w-[260px] flex-1 overflow-hidden rounded-lg text-[12.5px] tabular-nums">
-                    <thead>
-                      <tr className="bg-surface-2 text-[10px] tracking-[0.12em] text-muted-2">
-                        <th className="px-3 py-1.5 text-left font-normal">{t("ATTEMPTS")}</th>
-                        <th className="px-3 py-1.5 text-right font-normal">1</th>
-                        <th className="px-3 py-1.5 text-right font-normal">2</th>
-                        <th className="px-3 py-1.5 text-right font-normal">3</th>
+                <p className="text-[13px] text-muted">
+                  {total !== null && (
+                    <>
+                      {t("Planned total")} <b className="font-semibold text-foreground">{`${total} ${unit}`}</b>
+                      {", "}
+                    </>
+                  )}
+                  {score !== null && `${scoreName()} ${Math.round(score)}, `}
+                  {e1rmTotal !== null ? t("e1RM total {n}", { n: e1rmTotal }) : t("no e1RM yet")}
+                </p>
+                <table className="sheet max-w-[420px]">
+                  <thead>
+                    <tr>
+                      <th>{t("Attempts")}</th>
+                      <th className="num">1</th>
+                      <th className="num">2</th>
+                      <th className="num">3</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {LIFTS.map((lift) => (
+                      <tr key={lift}>
+                        <td className="text-muted">{t(LIFT_NAME[lift])}</td>
+                        {[1, 2, 3].map((n) => (
+                          <td key={n} className={`num ${n === 3 ? "font-semibold" : ""}`}>
+                            {m.attempts.find((x) => x.lift === lift && x.number === n)?.weight ?? ""}
+                          </td>
+                        ))}
                       </tr>
-                    </thead>
-                    <tbody>
-                      {LIFTS.map((lift) => (
-                        <tr key={lift} className="border-t border-border/60">
-                          <td className="px-3 py-1.5 text-muted">{t(LIFT_NAME[lift])}</td>
-                          {[1, 2, 3].map((n) => (
-                            <td key={n} className={`px-3 py-1.5 text-right ${n === 3 ? "font-semibold" : ""}`}>
-                              {m.attempts.find((x) => x.lift === lift && x.number === n)?.weight ?? "—"}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
                 <ul className="flex flex-col gap-1.5 text-[12.5px]">
                   {checks.map((c) => (
                     <li key={c.text} className={`flex gap-2 ${c.ok ? "" : "text-warn"}`}>
@@ -151,19 +150,14 @@ export function SeasonPane({
           })}
         </div>
 
-        <section aria-label={t("Gaps to plan")} className={`${card} overflow-hidden`}>
-          <h2 className="px-4 pb-2 pt-3.5 text-[11px] font-medium tracking-[0.16em] text-muted-2">{t("GAPS TO PLAN")}</h2>
-          {runningOut.length === 0 && <p className="border-t border-border/60 px-4 py-4 text-[12px] text-muted-2">{t("Everyone is planned through.")}</p>}
+        <section aria-label={t("Gaps to plan")} className="flex flex-col">
+          <h2 className="text-[14px] font-semibold">{t("Gaps to plan")}</h2>
+          {runningOut.length === 0 && <p className="py-3 text-[12px] text-muted-2">{t("Everyone is planned through.")}</p>}
           {runningOut.map((l) => (
-            <div key={l.athlete.id} className="flex items-center gap-2.5 border-t border-border/60 px-4 py-2.5">
-              <span
-                aria-hidden
-                className={`size-2 shrink-0 rounded-full ${l.until === null || l.until <= addDays(today, 14) ? "bg-miss" : "bg-warn"}`}
-              />
+            <div key={l.athlete.id} className="flex items-center gap-2.5 border-b border-line py-2">
               <span className="min-w-0 flex-1 text-[12.5px]">
                 <b className="font-semibold">{l.athlete.name}</b>{" "}
-                <span className="text-muted">
-                  ·{" "}
+                <span className={l.until === null || l.until <= addDays(today, 14) ? "text-miss" : "text-warn"}>
                   {l.until === null
                     ? t("no program")
                     : l.until <= today
@@ -173,7 +167,7 @@ export function SeasonPane({
               </span>
               <Link
                 href={programHref(l.athlete.id)}
-                className="shrink-0 rounded-md border border-border px-2.5 py-1 text-[11.5px] hover:border-accent hover:text-accent"
+                className="btn shrink-0"
               >
                 {t("Plan")}
               </Link>
