@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /$
+Allow: /site/
+Disallow: /a
+Disallow: /api/
+
+Sitemap: https://www.topset.cc/sitemap.xml
