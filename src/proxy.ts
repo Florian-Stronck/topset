@@ -37,7 +37,9 @@ export function proxy(request: NextRequest) {
   if (path.startsWith("/api/coach/")) return NextResponse.next();
   // The daily notifications, called by Vercel Cron with the server's CRON_SECRET.
   if (path.startsWith("/api/cron/")) return NextResponse.next();
-  if (path === "/") return NextResponse.redirect(new URL("/a", request.url));
+  // The public website: a static page and its media in public/site.
+  if (path.startsWith("/site/")) return NextResponse.next();
+  if (path === "/") return NextResponse.rewrite(new URL("/site/index.html", request.url));
   return new NextResponse(null, { status: 404 });
 }
 

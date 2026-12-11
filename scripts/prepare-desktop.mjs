@@ -28,7 +28,8 @@ if (!(await exists(join(standalone, "server.js")))) {
 
 await cp(join(".next", "static"), join(standalone, ".next", "static"), { recursive: true });
 if (await exists("public")) {
-  await cp("public", join(standalone, "public"), { recursive: true });
+  // public/site is the website on the hosted server, not part of the desktop app.
+  await cp("public", join(standalone, "public"), { recursive: true, filter: (src) => !/[\\/]public[\\/]site([\\/]|$)/.test(src) });
 }
 
 // The build copies the developer's .env in with it. The packaged app is told where its

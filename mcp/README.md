@@ -11,7 +11,7 @@ node mcp/self-check.mts      # calls every tool once against the real database
 Registered in a project's `.mcp.json`:
 
 ```json
-{ "mcpServers": { "topset": { "command": "node", "args": ["C:/Users/flo/PSC/mcp/topset-mcp.mts"] } } }
+{ "mcpServers": { "topset": { "command": "node", "args": ["C:/path/to/topset/mcp/topset-mcp.mts"] } } }
 ```
 
 `TOPSET_DB` overrides the database (default `%APPDATA%\topset\topset.db`). It needs

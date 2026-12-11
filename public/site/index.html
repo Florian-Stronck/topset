@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Topset: program, track and peak your powerlifters</title>
+<meta name="description" content="Free, open-source coaching software for powerlifting. Write programs like a spreadsheet, give athletes a phone app, track every set and plan meet day." />
+<meta property="og:title" content="Topset" />
+<meta property="og:description" content="Program. Track. Peak. Free coaching software for powerlifting coaches." />
+<meta property="og:image" content="https://topset.cc/site/media/whats-new-0.15.jpg" />
+<link rel="icon" href="/favicon.ico" />
+<style>
+  :root { --bg:#0a0a0c; --s1:#121216; --s2:#17171c; --line:#26262e; --fg:#e8e8ec; --mut:#8b8b98; --acc:#e5365a; }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--fg); font: 17px/1.6 "Geist", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  nav { position: sticky; top: 0; z-index: 9; background: #0a0a0ccc; backdrop-filter: blur(12px); border-bottom: 1px solid #ffffff0d; }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 62px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; letter-spacing: -.03em; text-decoration: none; }
+  .logo b { color: var(--acc); }
+  .mark { width: 26px; height: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 4px; border-radius: 7px; background: #1a1a20; }
+  .mark i { background: #33333d; border-radius: 1.5px; } .mark i:nth-child(-n+3) { background: var(--acc); }
+  nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; color: var(--mut); }
+  nav .links a { text-decoration: none; } nav .links a:hover { color: var(--fg); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--acc); color: #fff; font-weight: 650; text-decoration: none; padding: 12px 22px; border-radius: 10px; box-shadow: 0 10px 30px #e5365a40; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); box-shadow: none; color: var(--fg); }
+  nav .btn { padding: 8px 16px; font-size: 14px; }
+  header { padding: 90px 0 40px; text-align: center; background: radial-gradient(ellipse 60% 50% at 50% 0%, #e5365a22, transparent 70%); }
+  h1 { font-size: clamp(44px, 7vw, 82px); line-height: 1.02; letter-spacing: -.045em; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--acc); }
+  .lead { max-width: 660px; margin: 22px auto 0; font-size: 20px; color: #b9b9c4; }
+  .cta { display: flex; gap: 12px; justify-content: center; margin-top: 32px; flex-wrap: wrap; }
+  .small { font-size: 14px; color: var(--mut); margin-top: 14px; }
+  .hero-vid { margin: 56px auto 0; max-width: 1100px; border-radius: 16px; overflow: hidden; border: 1px solid #2c2c36; box-shadow: 0 40px 120px #000c, 0 0 100px #e5365a1a; background: #000; }
+  video { display: block; width: 100%; height: auto; background: #000; }
+  section { padding: 90px 0; border-top: 1px solid #ffffff0a; }
+  .kick { color: var(--acc); font-size: 13px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+  h2 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.08; letter-spacing: -.035em; font-weight: 800; margin-top: 10px; }
+  .feat { display: grid; grid-template-columns: 1fr 1.5fr; gap: 56px; align-items: center; }
+  .feat.flip { grid-template-columns: 1.5fr 1fr; } .feat.flip .txt { order: 2; }
+  .feat p { color: #b9b9c4; margin-top: 16px; }
+  .feat ul { margin-top: 18px; padding: 0; list-style: none; color: #c8c8d0; }
+  .feat li { padding: 6px 0 6px 22px; position: relative; } .feat li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); }
+  .shot { border-radius: 12px; overflow: hidden; border: 1px solid #2c2c36; box-shadow: 0 30px 90px #000b; background: #000; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .pair { display: flex; gap: 20px; align-items: flex-end; }
+  .pair .shot { flex: 1; }
+  .phone { width: 210px; flex: none; border-radius: 30px; padding: 7px; background: #050506; box-shadow: 0 0 0 2px #2e2e36, 0 30px 80px #000c; }
+  .phone img, .phone video { border-radius: 24px; display: block; width: 100%; }
+  .watch { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 15px; font-weight: 600; color: var(--fg); background: var(--s2); border: 1px solid var(--line); padding: 9px 16px; border-radius: 99px; cursor: pointer; }
+  .watch::before { content: "▶"; font-size: 11px; color: var(--acc); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+  .card { background: var(--s1); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+  .card b { display: block; font-size: 18px; letter-spacing: -.01em; } .card p { color: var(--mut); font-size: 15px; margin-top: 6px; }
+  .shorts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; margin-top: 40px; }
+  .short { background: var(--s1); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; text-align: left; color: var(--fg); padding: 0; font: inherit; }
+  .short img { display: block; width: 100%; aspect-ratio: 9/16; object-fit: cover; }
+  .short span { display: block; padding: 12px 14px; font-weight: 600; font-size: 15px; }
+  .new { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: center; }
+  .new ul { list-style: none; padding: 0; margin-top: 18px; } .new li { padding: 10px 0; border-bottom: 1px solid var(--line); color: #c8c8d0; } .new li b { color: var(--fg); }
+  .end { text-align: center; padding: 110px 0; background: radial-gradient(ellipse 50% 60% at 50% 100%, #e5365a1f, transparent 70%); }
+  footer { border-top: 1px solid #ffffff0a; padding: 30px 0; color: var(--mut); font-size: 14px; }
+  footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; }
+  dialog { border: 0; padding: 0; background: transparent; max-width: min(92vw, 1200px); max-height: 92vh; }
+  dialog::backdrop { background: #000d; }
+  dialog video { max-height: 88vh; width: auto; max-width: 100%; border-radius: 12px; margin: 0 auto; }
+  dialog form { text-align: right; } dialog button.x { background: none; border: 0; color: #fff; font-size: 30px; cursor: pointer; padding: 4px 8px; }
+  @media (max-width: 860px) {
+    nav .links { display: none; } nav .btn { margin-left: auto; }
+    .feat, .feat.flip, .new { grid-template-columns: 1fr; gap: 32px; } .feat.flip .txt { order: 0; }
+    .grid3 { grid-template-columns: 1fr; } .phone { width: 150px; }
+    section { padding: 64px 0; } header { padding-top: 60px; }
+  }
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span><b>T</b>opset</span></a>
+  <div class="links"><a href="#programming">Programming</a><a href="#athletes">Athlete app</a><a href="#tracking">Tracking</a><a href="#meet">Meet day</a><a href="#videos">Videos</a><a href="https://github.com/Florian-Stronck/topset">GitHub</a></div>
+  <a class="btn" href="https://github.com/Florian-Stronck/topset/releases/latest">Download</a>
+</div></nav>
+
+<header><div class="wrap">
+  <h1>Program. Track. <em>Peak.</em></h1>
+  <p class="lead">Coaching software for powerlifting. Write the plan like a spreadsheet, put it on your athletes' phones, see every set they log, and plan the meet from the numbers.</p>
+  <div class="cta">
+    <a class="btn" href="https://github.com/Florian-Stronck/topset/releases/latest">Free for Windows</a>
+    <a class="btn ghost" href="#videos">Watch the videos</a>
+  </div>
+  <p class="small">Version 0.15 · free and open source (AGPL) · updates itself</p>
+  <div class="hero-vid"><video src="https://topset-media.stronck-portfolio.workers.dev/topset-tour.mp4" poster="/site/media/topset-tour.jpg" controls playsinline preload="none"></video></div>
+</div></header>
+
+<section id="programming"><div class="wrap feat">
+  <div class="txt">
+    <div class="kick">Programming</div>
+    <h2>Write the week like a sheet</h2>
+    <p>Every session, exercise, sets, reps and intensity in one grid that works like Google Sheets: select, fill down, copy and paste.</p>
+    <ul>
+      <li>Percent and RPE turn into kilos from each athlete's 1RMs, rounded to your plates</li>
+      <li>Weight ranges in one cell: type <b>140–150</b></li>
+      <li>Progression rules carry a week forward, or fill later weeks by hand</li>
+      <li>Export the program to Excel or PDF</li>
+    </ul>
+    <button class="watch" data-v="short-1-programming">Watch: write a program</button>
+  </div>
+  <div class="shot"><img src="/site/media/programming.jpg" alt="The programming grid: a week of sessions with weights calculated from the 1RMs" loading="lazy" /></div>
+</div></section>
+
+<section id="athletes"><div class="wrap feat flip">
+  <div class="txt">
+    <div class="kick">Athlete app</div>
+    <h2>The plan on their phone</h2>
+    <p>Each athlete opens a link. No account and no app store. They see today's session set by set, log weight, reps and RPE, and film their sets.</p>
+    <ul>
+      <li>Daily check-in: sleep, energy, soreness, stress and your own questions</li>
+      <li>History calendar with PR days, missed and moved sessions</li>
+      <li>Chat, meet countdown and making-weight trend</li>
+      <li>Push notifications when you change the plan</li>
+    </ul>
+    <button class="watch" data-v="short-2-athlete-app">Watch: the athlete app</button>
+  </div>
+  <div class="pair">
+    <div class="phone"><img src="/site/media/phone-today.jpg" alt="Athlete app: today's session" loading="lazy" /></div>
+    <div class="phone"><img src="/site/media/phone-checkin.jpg" alt="Athlete app: the check-in" loading="lazy" /></div>
+    <div class="phone"><img src="/site/media/phone-history.jpg" alt="Athlete app: history calendar" loading="lazy" /></div>
+  </div>
+</div></section>
+
+<section id="overview"><div class="wrap feat">
+  <div class="txt">
+    <div class="kick">Overview</div>
+    <h2>One inbox for every athlete</h2>
+    <p>Sessions to review, messages, flags and new PRs from all your athletes in one queue. Clear it from the keyboard: J and K move, E marks it done, S snoozes it.</p>
+    <ul>
+      <li>The session's sets right beside it, with a note back to the athlete</li>
+      <li>The roster: who trained, who's off plan, everyone's estimated maxes</li>
+      <li>Season timeline and insights across your team</li>
+    </ul>
+    <button class="watch" data-v="short-3-overview">Watch: the Overview</button>
+  </div>
+  <div class="shot"><img src="/site/media/inbox.jpg" alt="Overview: the inbox with a session open beside it, above the roster" loading="lazy" /></div>
+</div></section>
+
+<section id="tracking"><div class="wrap feat flip">
+  <div class="txt">
+    <div class="kick">Tracking</div>
+    <h2>Plan against what happened</h2>
+    <p>Every set next to what you prescribed, with the estimated 1RM and anything off plan. PRs flag themselves, and a session clears with one click.</p>
+    <ul>
+      <li>Strength over the whole program, tonnage, RPE drift and intensity zones</li>
+      <li>Wellness: readiness, bodyweight, nutrition and injuries</li>
+      <li>Videos land with their exercise</li>
+    </ul>
+    <button class="watch" data-v="short-4-tracking">Watch: tracking</button>
+  </div>
+  <div class="shot"><img src="/site/media/review.jpg" alt="Tracking: each logged set against the plan" loading="lazy" /></div>
+</div></section>
+
+<section id="meet"><div class="wrap feat">
+  <div class="txt">
+    <div class="kick">Competition</div>
+    <h2>Plan the attempts</h2>
+    <p>All nine attempts from the maxes, with safe and pushed thirds side by side, the total and DOTS for each scenario, and whether they're making weight.</p>
+    <ul>
+      <li>One meet, many athletes</li>
+      <li>Road to the meet and meet history</li>
+      <li>Reminders on the athlete's phone</li>
+    </ul>
+    <button class="watch" data-v="short-5-competition">Watch: meet day</button>
+  </div>
+  <div class="shot"><img src="/site/media/competition.jpg" alt="Competition: nine planned attempts and scenarios" loading="lazy" /></div>
+</div></section>
+
+<section id="more"><div class="wrap">
+  <div class="kick">And</div>
+  <h2>Built for coaches who live on the keyboard</h2>
+  <div class="grid3">
+    <div class="card"><b>Command palette</b><p>Ctrl+K runs any of 100+ commands, and every one can get its own shortcut.</p></div>
+    <div class="card"><b>Works with Claude</b><p>An MCP server lets Claude read your plans and write a week through the running app, dry run first.</p></div>
+    <div class="card"><b>Your data, on your PC</b><p>Everything lives in one file on your computer, with automatic daily backups.</p></div>
+    <div class="card"><b>Athletes sync in the background</b><p>Connect a server once and every athlete's phone stays in step with your plan.</p></div>
+    <div class="card"><b>Four languages</b><p>English, German, French and Luxembourgish.</p></div>
+    <div class="card"><b>Free and open source</b><p>AGPL licensed. Read the code, run your own server, or send a fix.</p></div>
+  </div>
+</div></section>
+
+<section id="new"><div class="wrap new">
+  <div><video src="https://topset-media.stronck-portfolio.workers.dev/whats-new-0.15.mp4" poster="/site/media/whats-new-0.15.jpg" controls playsinline preload="none" style="border-radius:12px;border:1px solid #2c2c36"></video></div>
+  <div>
+    <div class="kick">New in 0.15</div>
+    <h2>A sheet for every page</h2>
+    <ul>
+      <li><b>New look:</b> flat tables everywhere, one column per set</li>
+      <li><b>Weight ranges</b> typed into one cell</li>
+      <li><b>Check-in</b> on its own screen on the phone</li>
+      <li><b>Claude</b> can write a week through the app</li>
+      <li><b>Safer saves</b> and save status in the tray</li>
+    </ul>
+    <p class="small"><a href="https://github.com/Florian-Stronck/topset/releases/latest">Full release notes</a></p>
+  </div>
+</div></section>
+
+<section id="videos"><div class="wrap">
+  <div class="kick">Videos</div>
+  <h2>See it in a minute</h2>
+  <div class="shorts">
+    <button class="short" data-v="topset-launch"><img src="/site/media/topset-launch.jpg" alt="" loading="lazy" /><span>Topset in a minute</span></button>
+    <button class="short" data-v="short-1-programming"><img src="/site/media/short-1-programming.jpg" alt="" loading="lazy" /><span>Write a program</span></button>
+    <button class="short" data-v="short-2-athlete-app"><img src="/site/media/short-2-athlete-app.jpg" alt="" loading="lazy" /><span>The athlete app</span></button>
+    <button class="short" data-v="short-3-overview"><img src="/site/media/short-3-overview.jpg" alt="" loading="lazy" /><span>One inbox</span></button>
+    <button class="short" data-v="short-4-tracking"><img src="/site/media/short-4-tracking.jpg" alt="" loading="lazy" /><span>Track every set</span></button>
+    <button class="short" data-v="short-5-competition"><img src="/site/media/short-5-competition.jpg" alt="" loading="lazy" /><span>Peak for the meet</span></button>
+    <button class="short" data-v="short-6-claude"><img src="/site/media/short-6-claude.jpg" alt="" loading="lazy" /><span>Program with Claude</span></button>
+  </div>
+</div></section>
+
+<div class="end"><div class="wrap">
+  <h2>Coach from one sheet.</h2>
+  <p class="lead">Download Topset for Windows. It's free, and it updates itself.</p>
+  <div class="cta"><a class="btn" href="https://github.com/Florian-Stronck/topset/releases/latest">Download for Windows</a><a class="btn ghost" href="https://github.com/Florian-Stronck/topset">View on GitHub</a></div>
+</div></div>
+
+<footer><div class="wrap"><span>Topset · AGPL-3.0-or-later</span><span><a href="https://github.com/Florian-Stronck/topset">GitHub</a> · <a href="https://github.com/Florian-Stronck/topset/releases">Releases</a> · Screens show made-up demo athletes</span></div></footer>
+
+<dialog id="player"><form method="dialog"><button class="x" aria-label="Close">×</button></form><video id="pv" controls playsinline></video></dialog>
+<script>
+  const dlg = document.getElementById("player"), pv = document.getElementById("pv");
+  document.querySelectorAll("[data-v]").forEach((b) => b.addEventListener("click", () => {
+    pv.src = "https://topset-media.stronck-portfolio.workers.dev/" + b.dataset.v + ".mp4"; dlg.showModal(); pv.play();
+  }));
+  dlg.addEventListener("close", () => { pv.pause(); pv.removeAttribute("src"); pv.load(); });
+</script>
+</body>
+</html>

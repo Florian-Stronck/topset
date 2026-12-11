@@ -8,15 +8,17 @@ Available in English, Deutsch, Français and Lëtzebuergesch (**Settings → App
 
 ![The programming grid: a week of squat, bench and deadlift sessions with target weights calculated from the 1RMs](docs/screenshots/programming.png)
 
-## What's new in 0.12
+## What's new in 0.15
 
-[![What's new in Topset 0.12 (48 s video): the Overview inbox and the grid's spreadsheet keys](docs/videos/whats-new-0.12.jpg)](docs/videos/whats-new-0.12.mp4)
+[![What's new in Topset 0.15 (1 min video): the new sheet look, weight ranges, the check-in screen and Claude](docs/videos/whats-new-0.15.jpg)](https://topset-media.stronck-portfolio.workers.dev/whats-new-0.15.mp4)
 
-- **The Overview is an inbox.** Everything waiting on you, across every athlete, in one list: sessions to review, messages, moved sessions, meeting requests, roster flags and PRs. Review, reply or snooze it where it is, with `J` / `K` / `E` / `S`. Under it, the whole roster in one table, plus new **Today**, **Season** and **Insights** tabs.
-- **The grid works like a spreadsheet.** `Ctrl+X`, `Ctrl+R`, `Ctrl+arrows`, `Home` / `End`, `PgUp` / `PgDn`, `Shift+Enter`, and `Ctrl+A` for the whole day. `Ctrl+Shift+V` pastes just the prescription onto other lifts, and `Alt+PgDn` jumps to the next day. See [Keyboard](#keyboard).
-- **Everything works from the keyboard**, the intensity type and the PROGRESSION column included.
+- **A sheet for every page.** Overview, Athletes, Tracking, Competition and Settings now look like the programming grid: flat tables, one column per set, status as text.
+- **Weight ranges in one cell.** Type `140–150` into a Weight cell; "Range" is no longer its own kind.
+- **The check-in opens on its own screen** in the athlete app, and the phone's back button closes it.
+- **Claude can write a week** through the running desktop app (MCP server), dry run first. See [mcp/README.md](mcp/README.md).
+- **Safer saves:** the database can no longer get corrupted by being started from inside another app's sandbox, and the tray shows the save status.
 
-Full notes on [the release page](https://github.com/Florian-Stronck/topset/releases/tag/v0.12.0).
+More videos and a tour on **[topset.cc](https://topset.cc)**. Full notes on [the release page](https://github.com/Florian-Stronck/topset/releases/tag/v0.15.0).
 
 ---
 
@@ -45,7 +47,7 @@ Under it, the whole roster in one table: six weeks of sets done, RPE against pla
 
 The roster, everyone's current 1RMs, check-in questions, exports and athlete links.
 
-![Athletes: a card per athlete with 1RMs, total, readiness days and actions](docs/screenshots/athletes.png)
+![Athletes: one athlete's page, with the phase they're in, estimated 1RMs, training log and recent sessions](docs/screenshots/athletes.png)
 
 ### Programming
 
@@ -61,7 +63,7 @@ Three views, **Alt+1** to **Alt+3**, each athlete stepped through with the arrow
 
 Every button has a command in the palette, and every command can take a key.
 
-![Tracking: top sets across the program as a chart, then each logged set against what was prescribed](docs/screenshots/tracking.png)
+![Tracking: each logged set against what was prescribed, one column per set](docs/screenshots/tracking.png)
 
 ### Competition
 
