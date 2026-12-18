@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Terms and data processing · Topset</title>
+<link rel="stylesheet" href="/site/legal.css" />
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="/">T<b>opset</b></a><span class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/imprint">Imprint</a></span></div></nav>
+<main class="wrap">
+<h1>Terms of service and data processing agreement</h1>
+<p class="meta">Version 1 · [date it takes effect]</p>
+
+<p>These terms apply between the coach who creates a Topset account ("you") and
+[your full name], Luxembourg, reachable at [email] ("we"). Part B is the data processing agreement under
+GDPR Art. 28 for the athlete data you put into Topset. You accept both when you create an account.</p>
+
+<h2>Part A · Terms of service</h2>
+<ol>
+  <li><b>The service.</b> The desktop app is free software (AGPL-3.0-or-later). The online service
+  carries the athlete app, the coach phone app and sync between your computers. Topset is free and
+  non-commercial: there is no fee and no service level.</li>
+  <li><b>Your account.</b> Keep your password safe. You are responsible for what happens under your
+  account, and for the athletes and data you add.</li>
+  <li><b>Your athletes.</b> You are the controller of your athletes' data. You need a lawful basis for
+  it: for health data (bodyweight, injuries, nutrition, body photos) that is the athlete's explicit
+  consent, which the athlete app asks for and records. For an athlete under 16 you must have a
+  parent's or guardian's agreement. When you share an athlete with another coach, tell the athlete.</li>
+  <li><b>Fair use.</b> Don't use the service for anything unlawful, to harm others or to attack it.</li>
+  <li><b>Availability.</b> We run the service with care but cannot promise it is never down. Keep the
+  desktop app's backups: they are your copy.</li>
+  <li><b>Liability.</b> We are liable for intent and gross negligence. Otherwise, as far as the law
+  allows, our liability is limited to foreseeable damage. Nothing here limits liability that the law
+  doesn't let us limit.</li>
+  <li><b>Ending.</b> You can delete your account at any time in Settings → Account; that deletes all
+  data on our servers at once. We may end the service with 30 days' notice and give you time to keep
+  your data (your desktop app holds it anyway).</li>
+  <li><b>Changes.</b> We tell you of changes that matter in the app before they apply.</li>
+  <li><b>Law.</b> Luxembourg law. Courts of Luxembourg City, unless consumer law gives you another.</li>
+</ol>
+
+<h2>Part B · Data processing agreement (GDPR Art. 28)</h2>
+<h3>1. Subject and duration</h3>
+<p>We process personal data of your athletes on your behalf to provide the athlete app, the coach
+phone app and sync, for as long as your account exists.</p>
+<h3>2. Data and data subjects</h3>
+<p>Athletes (possibly minors): name, training plans, logged sets, meet data, chat messages, check-in
+answers, and health data: bodyweight, nutrition, injuries, body photos and lifting videos. Push
+subscription details of their phones.</p>
+<h3>3. Your instructions</h3>
+<p>We process the data only on your documented instructions, which are your use of the software. We
+tell you if we think an instruction breaks data protection law.</p>
+<h3>4. Confidentiality</h3>
+<p>Only we have access, and we are bound to confidentiality.</p>
+<h3 id="security">5. Security (Art. 32)</h3>
+<ul>
+  <li>HTTPS only (HSTS); athlete links are 192-bit random secrets, revocable at any time, and never
+  sent on to other sites (no-referrer).</li>
+  <li>Passwords stored as salted scrypt hashes; session tokens only as hashes; idle devices signed out
+  after 90 days; sign-in attempts rate-limited and locked.</li>
+  <li>Data in the EU region; database and storage access only with secret keys kept in the hosting
+  settings; storage links to photos and videos are signed and expire within hours.</li>
+  <li>Photos and videos deleted 30 days after your app saved them, 90 days at most; deleted data
+  purged within about 100 days; account deletion erases everything at once, files included.</li>
+  <li>Code reviewed and tested before release; changes tested on a separate staging database.</li>
+</ul>
+<h3 id="subprocessors">6. Sub-processors</h3>
+<p>You authorise these sub-processors. We tell you at least 30 days before adding or replacing one;
+you can object, and if we can't agree, you can end the contract.</p>
+<div class="wide"><table>
+  <tr><th>Provider</th><th>Purpose</th><th>Location</th><th>Transfer basis</th></tr>
+  <tr><td>Vercel Inc.</td><td>Hosting of the online service</td><td>EU (Dublin, Ireland); US company</td><td>DPA, EU-US DPF / SCCs</td></tr>
+  <tr><td>Turso (ChiselStrike Inc.)</td><td>Database</td><td>[region]; US company</td><td>DPA, SCCs</td></tr>
+  <tr><td>Cloudflare Inc.</td><td>Storage of photos and videos (R2)</td><td>EU jurisdiction; US company</td><td>DPA, EU-US DPF / SCCs</td></tr>
+  <tr><td>Google, Apple, Mozilla</td><td>Delivering push notifications the athlete turned on (encrypted)</td><td>Global</td><td>Their terms; payload encrypted end to end</td></tr>
+</table></div>
+<h3>7. Helping you</h3>
+<p>We help you answer athletes' requests: you can export everything about an athlete in one file and
+delete them in the desktop app. We help with security, breach notification and impact assessments
+as far as our part reaches.</p>
+<h3>8. Breaches</h3>
+<p>We tell you without undue delay, at most within 48 hours of noticing a personal data breach that
+affects your data, with what we know and what we do about it.</p>
+<h3>9. End</h3>
+<p>When you delete your account, all data on our servers is deleted at once; provider backups
+expire within their retention window ([Turso backup retention]). Copies on your own computer are
+yours to keep or delete.</p>
+<h3>10. Audits</h3>
+<p>We give you the information you need to check we keep to this agreement, and allow audits by you
+or an auditor you appoint, with reasonable notice.</p>
+</main>
+<footer><div class="wrap"><a href="/">Topset</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/imprint">Imprint</a></div></footer>
+</body>
+</html>

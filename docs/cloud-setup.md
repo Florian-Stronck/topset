@@ -94,7 +94,7 @@ The recommended bucket is **Cloudflare R2**. It's free up to 10 GB, and download
 
 **What to expect:** at about 450 filmed sets a week (15 athletes filming 2–4 top sets of 2–3 exercises, 4 days a week), 30 days of videos is about 8 GB. That fits in R2's free tier. The database grows by under 1 MB a month.
 
-1. In the Cloudflare dashboard, go to **R2** and create a bucket, for example `topset-videos`.
+1. In the Cloudflare dashboard, go to **R2** and create a bucket, for example `topset-videos`. Under **Location**, pick **Specify jurisdiction → European Union**: check-in photos are health data and should stay in the EU (GDPR). Then set `TOPSET_VIDEO_ENDPOINT=https://<account id>.eu.r2.cloudflarestorage.com` in step 5 instead of `TOPSET_R2_ACCOUNT_ID`.
 2. **Settings → Object lifecycle rules → Add rule**: delete objects **90 days** after upload, for the whole bucket (leave the prefix empty).
 3. **Settings → CORS policy**: allow the athlete app to upload and play videos. Replace the origin with your server address:
 

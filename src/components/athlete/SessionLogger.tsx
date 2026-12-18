@@ -548,16 +548,18 @@ function SetRow({
             <span className="mr-2 text-[12px] tabular-nums text-muted-2">{index + 1}</span>
           )
         }
+        label={t(timed ? "Set {n} time" : "Set {n} weight", { n: index + 1 })}
         onCommit={(v) => onLog(timed ? { seconds: v } : { weight: v })}
       />
       {!timed && (
-        <BigNumber value={log?.reps ?? null} placeholder={reps} done={done} center onCommit={(v) => onLog({ reps: v })} />
+        <BigNumber value={log?.reps ?? null} placeholder={reps} done={done} center label={t("Set {n} reps", { n: index + 1 })} onCommit={(v) => onLog({ reps: v })} />
       )}
       <BigNumber
         value={shownEffort}
         placeholder={null}
         done={done}
         center
+        label={t("Set {n} effort", { n: index + 1 })}
         onCommit={(v) => onLog(effort === "RPE" ? { rpe: v, rir: null } : { rir: v, rpe: null })}
       />
       <button
@@ -584,6 +586,7 @@ function BigNumber({
   suffix,
   pr = false,
   center = false,
+  label,
   read = parse,
   show = String,
   onCommit,
@@ -598,6 +601,8 @@ function BigNumber({
   prefix?: React.ReactNode;
   suffix?: string;
   center?: boolean;
+  /** What a screen reader says for the field: the visible text is just a number. */
+  label: string;
   onCommit: (value: number | null) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -621,6 +626,7 @@ function BigNumber({
         type="text"
         inputMode="decimal"
         enterKeyHint="done"
+        aria-label={label}
         value={shown}
         placeholder={placeholder === null ? "—" : show(placeholder)}
         onChange={(e) => setDraft(e.target.value)}

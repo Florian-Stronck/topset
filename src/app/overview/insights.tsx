@@ -1,3 +1,4 @@
+import { round1 } from "@/lib/intensity";
 import type { OverviewData } from "@/app/overview/data";
 import { InsightsBoard, type Kpi, type Note } from "@/components/overview/InsightsBoard";
 import { daySets, rpeDrift } from "@/lib/compliance";
@@ -7,7 +8,6 @@ import { suggestionsFor } from "@/lib/roster";
 import { addDays } from "@/lib/schedule";
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
  * Insights: how the roster did this week against the weeks before, what the trends say is

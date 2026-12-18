@@ -2,8 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { athletePage } from "@/app/a/coach/[athleteId]/athlete";
 import { Heading } from "@/app/a/coach/parts";
+import { row, td, th } from "@/app/a/coach/sheet";
+import { athleteToday } from "@/lib/athlete-today";
 import { latestReadiness } from "@/lib/checkins";
-import { formatDate, today as calendarToday, weekdayOf, weekStartOf, ymdOf } from "@/lib/dates";
+import { formatDate, weekdayOf, weekStartOf, ymdOf } from "@/lib/dates";
 import { t, weekdayShort } from "@/lib/i18n";
 import { startOfDay } from "@/lib/overview";
 import { chatSummary, getAllPhasesForAthlete, getCheckins, getMoveMap, getNextMeets } from "@/lib/queries";
@@ -23,8 +25,6 @@ const MOVED: Record<string, string> = {
   profile: "profile",
 };
 
-const card = "rounded-2xl border border-border bg-surface p-4";
-
 /** One athlete at a glance: today's session, the week, their maxes and the next meet. */
 export default async function AthleteOverview({
   params,
@@ -41,7 +41,7 @@ export default async function AthleteOverview({
   const page = await athletePage(athleteId);
   if (!page) return null;
   const { athlete, unit } = page;
-  const today = ymdOf(calendarToday());
+  const today = await athleteToday();
   const [phases, moveMap, checkinMap, meets, chats] = await Promise.all([
     getAllPhasesForAthlete(athlete.id),
     getMoveMap([athlete.id]),
@@ -66,93 +66,107 @@ export default async function AthleteOverview({
   const unread = chats.get(athlete.id)?.unread ?? 0;
   const base = `/a/coach/${athlete.id}`;
 
-  const DOT: Record<string, string> = {
-    done: "border-ok/50 bg-ok/15 text-ok",
-    missed: "border-miss/50 bg-miss/15 text-miss",
-    plan: "border-muted-2 text-foreground",
-    rest: "border-transparent text-muted-2",
+  const STATUS: Record<string, { label: string; className: string }> = {
+    done: { label: "done", className: "text-ok" },
+    missed: { label: "missed", className: "text-miss" },
+    plan: { label: "planned", className: "text-foreground" },
+    rest: { label: "Rest", className: "text-muted-2" },
   };
+  const facts = [
+    readiness?.score != null ? (
+      <span key="r" className={readiness.score <= 2 ? "text-warn" : ""}>
+        {t("Readiness {n}/5", { n: readiness.score })} · {formatDate(readiness.day)}
+      </span>
+    ) : null,
+    unread > 0 ? (
+      <Link key="u" href={`/a/coach/chats?athlete=${athlete.id}`} className="text-accent">
+        {t("New messages from {name}", { name: athlete.name })}
+      </Link>
+    ) : null,
+    meet ? (
+      <Link key="m" href={`${base}/meet`}>
+        {meet.name}: {daysBetween(today, ymdOf(meet.date))} {t("days out")}
+        {meet.weightClass && `, ${meet.weightClass}`}
+      </Link>
+    ) : null,
+  ].filter(Boolean);
+  const maxes = [
+    ["Squat", athlete.squat1RM],
+    ["Bench", athlete.bench1RM],
+    ["Deadlift", athlete.dead1RM],
+  ] as const;
 
   return (
-    <div className="mt-4 flex flex-col gap-3">
-      {unread > 0 && (
-        <Link href={`/a/coach/chats?athlete=${athlete.id}`} className="flex items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-[14px] text-accent">
-          <span className="grid size-6 place-items-center rounded-full bg-accent text-[12px] font-bold text-white">{unread}</span>
-          {t("New messages from {name}", { name: athlete.name })}
-        </Link>
+    <div className="flex flex-col">
+      {facts.length > 0 && (
+        <p className="-mx-4 border-b border-line px-4 py-3 text-[13px] text-muted">
+          {facts.map((f, i) => (
+            <span key={i}>
+              {i > 0 && ". "}
+              {f}
+            </span>
+          ))}
+        </p>
       )}
 
-      <Link href={`${base}/training`} className={`${card} flex flex-col gap-2`}>
-        <span className="flex items-center justify-between">
-          <Heading>{t("TODAY")}</Heading>
-          {todays && done(todays) && !todays.day.reviewedAt && (
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-semibold text-accent">{t("to review")}</span>
-          )}
-        </span>
+      <div className="mt-2">
+        <Heading>{t("TODAY")}</Heading>
+      </div>
+      <Link href={`${base}/training`} className={row}>
         {todays ? (
           <>
-            <span className="text-[18px] font-semibold">{todays.day.label}</span>
+            <span className="font-medium">{todays.day.label}</span>
             <span className="text-[13px] text-muted">
               {t("{done}/{of} exercises", {
                 done: todays.day.rows.filter((r) => r.actualWeight !== null).length,
                 of: todays.day.rows.filter((r) => r.exercise.trim() !== "").length,
               })}
             </span>
+            {done(todays) && !todays.day.reviewedAt && <span className="ml-auto text-[12px] text-accent">{t("to review")}</span>}
           </>
         ) : (
-          <span className="text-[15px] text-muted">{t("No session today.")}</span>
-        )}
-        {readiness?.score != null && (
-          <span className={`w-fit rounded-full px-2.5 py-1 text-[12px] ${readiness.score <= 2 ? "bg-warn/15 text-warn" : "bg-surface-2 text-muted"}`}>
-            {t("Readiness {n}/5", { n: readiness.score })} · {formatDate(readiness.day)}
-          </span>
+          <span className="text-muted">{t("No session today.")}</span>
         )}
       </Link>
 
-      <section className={`${card} flex flex-col gap-3`}>
+      <div className="mt-4">
         <Heading>{t("THIS WEEK")}</Heading>
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {week.map((d) => (
-            <Link key={d.ymd} href={`${base}/training`} className="flex flex-col items-center gap-1.5">
-              <span className="text-[11px] text-muted">{weekdayShort(weekdayOf(d.ymd)).slice(0, 2)}</span>
-              <span
-                className={`grid size-9 place-items-center rounded-full border text-[12px] font-semibold ${d.today ? "border-foreground bg-foreground text-background" : DOT[d.status]}`}
-                aria-label={`${formatDate(d.ymd)} · ${t(d.status === "done" ? "done" : d.status === "missed" ? "missed" : d.status === "plan" ? "planned" : "Rest")}`}
-              >
-                {Number(d.ymd.slice(8, 10))}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid grid-cols-3 gap-2">
-        {(
-          [
-            ["Squat", athlete.squat1RM],
-            ["Bench", athlete.bench1RM],
-            ["Deadlift", athlete.dead1RM],
-          ] as const
-        ).map(([lift, max]) => (
-          <Link key={lift} href={`${base}/body`} className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-3">
-            <span className="text-[12px] text-muted">{t(lift)}</span>
-            <span className="text-[20px] font-bold tabular-nums">{max ?? "—"}</span>
-            <span className="text-[11px] text-muted-2">{unit}</span>
+      </div>
+      <div className="-mx-4 grid grid-cols-7 border-b border-line">
+        {week.map((d) => (
+          <Link
+            key={d.ymd}
+            href={`${base}/training`}
+            aria-label={`${formatDate(d.ymd)} · ${t(STATUS[d.status].label)}`}
+            className={`flex flex-col items-center gap-0.5 border-b-2 py-2 ${d.today ? "border-accent" : "border-transparent"}`}
+          >
+            <span className="text-[11px] text-muted-2">{weekdayShort(weekdayOf(d.ymd)).slice(0, 2)}</span>
+            <span className="text-[14px] font-medium tabular-nums">{Number(d.ymd.slice(8, 10))}</span>
+            <span className={`text-[11px] ${STATUS[d.status].className}`}>{t(STATUS[d.status].label)}</span>
           </Link>
         ))}
-      </section>
+      </div>
 
-      {meet && (
-        <Link href={`${base}/meet`} className={`${card} flex items-center gap-3`}>
-          <span className="text-[28px] font-bold tabular-nums text-accent">{daysBetween(today, ymdOf(meet.date))}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold">{meet.name}</span>
-            <span className="block text-[12px] text-muted">
-              {[t("days out"), meet.weightClass].filter(Boolean).join(" · ")}
-            </span>
-          </span>
-        </Link>
-      )}
+      <table className="-mx-4 mt-4 w-[calc(100%+2rem)] border-collapse text-[14px]">
+        <thead>
+          <tr>
+            <th className={`${th} pl-4`}>{t("MAXES")}</th>
+            <th className={`${th} pr-4 text-right`}>{unit}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {maxes.map(([lift, max]) => (
+            <tr key={lift}>
+              <td className={`${td} pl-4`}>
+                <Link href={`${base}/body`} className="block">
+                  {t(lift)}
+                </Link>
+              </td>
+              <td className={`${td} pr-4 text-right`}>{max ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

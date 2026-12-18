@@ -3,10 +3,10 @@ import { formatPrescription, formatRamp, maxesOf, resolveDay } from "@/lib/inten
 import type { BlockWithDays } from "@/lib/queries";
 import { WEEKDAYS } from "@/lib/types";
 import { dayName } from "@/lib/days";
-import { activeSettings, tierLabel } from "@/lib/settings";
+import { activeSettings } from "@/lib/settings";
 import { formatDate, today, weekdayOfDay, ymdOf } from "@/lib/dates";
 import { imageSize } from "@/lib/branding";
-import { t } from "@/lib/i18n";
+import { t, tierLabel } from "@/lib/i18n";
 import { formatDuration } from "@/lib/duration";
 import { repsText } from "@/lib/reps";
 

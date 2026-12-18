@@ -3,6 +3,7 @@ import { E1rmCalculator } from "@/components/athlete/E1rmCalculator";
 import { IntervalTimer } from "@/components/athlete/IntervalTimer";
 import { PlateCalculator } from "@/components/athlete/PlateCalculator";
 import { ThemePicker } from "@/components/athlete/ThemePicker";
+import { WithdrawConsent } from "@/components/athlete/Consent";
 import { deleteInjury, saveInjury } from "@/app/a/actions";
 import { InjuryPanel } from "@/components/InjuryPanel";
 import { getAthleteByToken } from "@/lib/athlete-queries";
@@ -29,6 +30,7 @@ export default async function AthleteTools({ params }: { params: Promise<{ token
         <IntervalTimer />
         <InjuryPanel initial={injuries} today={today} save={saveInjury.bind(null, token)} remove={deleteInjury.bind(null, token)} phone />
         <ThemePicker />
+        <WithdrawConsent token={token} />
       </div>
     </div>
   );

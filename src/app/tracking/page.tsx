@@ -1,3 +1,4 @@
+import { pickAthlete } from "@/lib/last-athlete";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/Sidebar";
@@ -55,7 +56,7 @@ export default async function TrackingPage({
     params.view === "progress" || params.view === "wellness" || params.view?.startsWith("c:") ? (params.view as TrackingView) : "review";
   const show = REVIEW_FILTERS.includes(params.show as ReviewFilter) ? (params.show as ReviewFilter) : null;
 
-  const athlete = coach.athletes.find((a) => a.id === params.athlete) ?? coach.athletes[0];
+  const athlete = await pickAthlete(coach.athletes, params.athlete);
   // Schedule and the chat moved to the Overview, for every athlete at once.
   if (params.view === "schedule" || params.view === "chat") redirect(`/overview?tab=${params.view}&athlete=${athlete.id}`);
   const at = coach.athletes.indexOf(athlete);

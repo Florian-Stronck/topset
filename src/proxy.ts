@@ -42,6 +42,8 @@ export function proxy(request: NextRequest) {
   // The public website: a static page and its media in public/site.
   if (path.startsWith("/site/")) return NextResponse.next();
   if (path === "/") return NextResponse.rewrite(new URL("/site/index.html", request.url));
+  // The legal pages: privacy notice, terms with the data processing agreement, imprint.
+  if (path === "/privacy" || path === "/terms" || path === "/imprint") return NextResponse.rewrite(new URL(`/site${path}.html`, request.url));
   return new NextResponse(null, { status: 404 });
 }
 

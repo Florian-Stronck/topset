@@ -45,14 +45,14 @@ export async function body<T>(request: Request, limit = 4_000_000): Promise<T | 
 export const slowDown = () => new Promise((r) => setTimeout(r, 400 + Math.random() * 300));
 
 const MAX_TRIES = 10;
-const LOCK_MS = 15 * 60 * 1000;
+export const LOCK_MS = 15 * 60 * 1000;
 
 /**
  * Counts a sign-in try against `key` (a username, or the setup code) and says whether it may
  * go ahead. After ten wrong tries in a row the key is locked until 15 minutes pass without
  * one. Counted before the password is checked, so guesses sent all at once count too.
  */
-export async function allowTry(key: string): Promise<boolean> {
+export async function allowTry(key: string, max = MAX_TRIES): Promise<boolean> {
   const now = new Date();
   await prisma.loginAttempt.deleteMany({ where: { key, lastAt: { lt: new Date(now.getTime() - LOCK_MS) } } });
   const row = await prisma.loginAttempt.upsert({
@@ -60,8 +60,32 @@ export async function allowTry(key: string): Promise<boolean> {
     create: { key, tries: 1, lastAt: now },
     update: { tries: { increment: 1 }, lastAt: now },
   });
-  return row.tries <= MAX_TRIES;
+  return row.tries <= max;
 }
+
+/** Where a request came from: Vercel puts the caller first in x-forwarded-for. */
+export function clientIp(headers: Headers): string {
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "local";
+}
+
+/**
+ * A sign-in try, counted three ways. Ten wrong in a row for one username from one address
+ * locks only that address, so knowing a coach's username isn't enough to lock them out. Fifty
+ * from one address across usernames stops one sender trying a password on many accounts. A
+ * hundred for one username from anywhere stops a guess spread over many addresses.
+ */
+export async function allowSignIn(username: string, ip: string): Promise<boolean> {
+  const [here, fromIp, anywhere] = await Promise.all([
+    allowTry(`login:${username}:${ip}`),
+    allowTry(`ip:${ip}`, 50),
+    allowTry(`login:${username}`, 100),
+  ]);
+  return here && fromIp && anywhere;
+}
+
+/** A right password: the username's counts start again (the address's keeps running). */
+export const clearSignIn = (username: string, ip: string) =>
+  Promise.all([clearTries(`login:${username}:${ip}`), clearTries(`login:${username}`)]);
 
 /** A right answer starts the count again. */
 export const clearTries = (key: string) => prisma.loginAttempt.deleteMany({ where: { key } });

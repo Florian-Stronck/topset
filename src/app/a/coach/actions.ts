@@ -1,12 +1,12 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { POST as reset } from "@/app/api/coach/reset/route";
 import { createSession, normalizeUsername, sha256, verifyPassword, type SessionCoach } from "@/lib/auth";
 import { cloudPrimary } from "@/lib/cloud";
-import { allowTry, clearTries, slowDown } from "@/lib/coach-api";
+import { allowSignIn, clearSignIn, clientIp, slowDown } from "@/lib/coach-api";
 import { loadSettings } from "@/lib/coach-settings";
 import { writeBodyweight, writeInjury, writeNote, writeNutrition } from "@/lib/coach-writes";
 import * as meets from "@/lib/competition-writes";
@@ -24,7 +24,7 @@ import { prisma } from "@/lib/prisma";
 import { notePlanChanges, notifyMeetings, notifyNotes } from "@/lib/push";
 import { asSignedInCoach } from "@/lib/role";
 import { messageData, type MessageData } from "@/lib/queries";
-import { today as calendarToday, ymdOf } from "@/lib/dates";
+import { athleteToday } from "@/lib/athlete-today";
 
 /**
  * What the coach's phone can write: the desktop Tracking's actions, with the same names and
@@ -43,14 +43,15 @@ export async function signIn(_: Failed | null, form: FormData): Promise<Failed |
   if (!cloudPrimary()) return fail("Open this on your athlete app's address to sign in.");
   const username = normalizeUsername(typed);
   const password = String(form.get("password") ?? "");
-  const key = `login:${username}`;
-  if (!(await allowTry(key))) return fail("Too many wrong tries. Wait 15 minutes and try again.");
+  const ip = clientIp(await headers());
+  if (!(await allowSignIn(username, ip))) return fail("Too many wrong tries. Wait 15 minutes and try again.");
   const coach = await prisma.coach.findUnique({ where: { username } });
-  if (!coach || !(await verifyPassword(password, coach.passwordHash))) {
+  // Hash even for an unknown username, so the time taken doesn't tell which names exist.
+  if (!(await verifyPassword(password, coach?.passwordHash)) || !coach) {
     await slowDown();
     return fail("Wrong username or password.");
   }
-  await clearTries(key);
+  await clearSignIn(username, ip);
   if (coach.disabledAt) return fail("This account has been turned off. Ask your admin.");
   await startSession(await createSession(coach.id));
   redirect(landing(form));
@@ -144,7 +145,7 @@ export async function sendMessage(
 export async function sendChatMessage(athleteId: string, body: string): Promise<MessageData> {
   await signedInFor([athleteId], "review");
   const [row] = await prisma.$transaction([
-    prisma.coachMessage.create({ data: { athleteId, day: ymdOf(calendarToday()), body: cleanBody(body) } }),
+    prisma.coachMessage.create({ data: { athleteId, day: await athleteToday(), body: cleanBody(body) } }),
     bumpVersion(athleteId),
   ]);
   const message = messageData(row);
@@ -273,7 +274,7 @@ export async function undoMove(id: string) {
 export async function proposeMeeting(athleteId: string, input: MeetingInput): Promise<MeetingData> {
   await signedInFor([athleteId], "edit");
   const [row] = await prisma.$transaction([
-    prisma.meeting.create({ data: { ...cleanMeeting(input, ymdOf(calendarToday())), athleteId, proposedBy: "coach", status: "PROPOSED" } }),
+    prisma.meeting.create({ data: { ...cleanMeeting(input, await athleteToday()), athleteId, proposedBy: "coach", status: "PROPOSED" } }),
     bumpVersion(athleteId),
   ]);
   tellAthlete(undefined, row);
@@ -284,7 +285,7 @@ export async function rescheduleMeeting(id: string, input: MeetingInput): Promis
   const held = await prisma.meeting.findFirst({ where: { id, deletedAt: null } });
   const athleteId = await editable(held);
   const [row] = await prisma.$transaction([
-    prisma.meeting.update({ where: { id }, data: { ...cleanMeeting(input, ymdOf(calendarToday())), proposedBy: "coach", status: "PROPOSED" } }),
+    prisma.meeting.update({ where: { id }, data: { ...cleanMeeting(input, await athleteToday()), proposedBy: "coach", status: "PROPOSED" } }),
     bumpVersion(athleteId),
   ]);
   tellAthlete(held!, row);
@@ -511,8 +512,9 @@ export async function moveRow(rowId: string, direction: "up" | "down") {
   await editPlan({ rowId }, () => programming.moveRow(rowId, direction === "up" ? "up" : "down"));
 }
 
+/** The phone has no undo, so a row with the athlete's results on it stays; false says so. */
 export async function deleteRow(rowId: string) {
-  await editPlan({ rowId }, () => programming.deleteRow(rowId));
+  return editPlan({ rowId }, () => programming.deleteUnloggedRow(rowId));
 }
 
 export async function updateDay(dayId: string, patch: { label?: string; rest?: boolean }) {

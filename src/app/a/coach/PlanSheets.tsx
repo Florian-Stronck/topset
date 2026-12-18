@@ -16,9 +16,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/55" role="dialog" aria-label={title}>
       <button type="button" aria-label={t("Close")} onClick={onClose} className="min-h-16 flex-1" />
-      <div className="flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-3xl bg-surface px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-3">
-        <span aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-border" />
-        <span className="text-[17px] font-semibold">{title}</span>
+      <div className="flex max-h-[85dvh] flex-col gap-3 overflow-y-auto border-t border-border bg-background px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-4">
+        <span className="text-[16px] font-semibold">{title}</span>
         {children}
       </div>
     </div>
@@ -28,8 +27,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 function Stepper({ label, value, onDown, onUp }: { label: string; value: string; onDown: () => void; onUp: () => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <div className="flex items-center rounded-xl border border-border bg-background">
+      <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{label}</span>
+      <div className="flex items-center rounded border border-border bg-background">
         <button type="button" aria-label={t("Less")} onClick={onDown} className="size-11 text-[20px]">
           −
         </button>
@@ -85,20 +84,22 @@ export function RulesSheet({ row, block, onClose }: { row: RowData; block: Block
 
   return (
     <Sheet title={`${t("Progression")} · ${row.exercise}`} onClose={onClose}>
-      <div className="grid grid-cols-2 gap-1.5">
-        {chain.map((c) => (
-          <div key={c.week} className="rounded-xl border border-border bg-background px-3 py-2">
-            <span className="block text-[11px] text-muted">{t("Wk {n}", { n: c.week })}</span>
-            <span className="block truncate text-[13px] font-semibold tabular-nums">{c.text}</span>
-          </div>
-        ))}
-      </div>
+      <table className="-mx-5 w-[calc(100%+2.5rem)] border-collapse text-[13px]">
+        <tbody>
+          {chain.map((c) => (
+            <tr key={c.week}>
+              <td className="h-9 w-16 border-b border-line pl-5 text-muted-2">{t("Wk {n}", { n: c.week })}</td>
+              <td className="h-9 truncate border-b border-line pr-5 tabular-nums">{c.text}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
       {row.rules.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="-mx-5 border-t border-border">
           {row.rules.map((rule) => (
-            <li key={rule.id} className="flex min-h-14 items-center gap-3 rounded-2xl border border-border px-3.5">
-              <span className="min-w-0 flex-1 text-[15px] font-semibold">{describeRule(rule, row.intensityType)}</span>
+            <li key={rule.id} className="flex min-h-12 items-center gap-3 border-b border-line px-5">
+              <span className="min-w-0 flex-1 text-[14px]">{describeRule(rule, row.intensityType)}</span>
               <button
                 type="button"
                 role="switch"
@@ -117,8 +118,8 @@ export function RulesSheet({ row, block, onClose }: { row: RowData; block: Block
         </ul>
       )}
 
-      <span className="mt-2 text-[12px] font-semibold tracking-[0.12em] text-muted">{t("NEW RULE")}</span>
-      <div role="group" aria-label={t("Change")} className="grid grid-cols-4 rounded-xl border border-border bg-background p-[3px]">
+      <span className="mt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{t("NEW RULE")}</span>
+      <div role="group" aria-label={t("Change")} className="seg grid grid-cols-4">
         {FIELDS.map((f) => (
           <button
             key={f.id}
@@ -128,7 +129,7 @@ export function RulesSheet({ row, block, onClose }: { row: RowData; block: Block
               setField(f.id);
               setAmount(f.step);
             }}
-            className={`h-10 rounded-[9px] text-[13px] font-semibold ${field === f.id ? "bg-surface-3" : "text-muted"}`}
+            className="h-9 text-[13px]"
           >
             {t(f.label)}
           </button>
@@ -144,7 +145,7 @@ export function RulesSheet({ row, block, onClose }: { row: RowData; block: Block
         type="button"
         disabled={pending || amount === 0}
         onClick={() => run(() => addRule(row.id, { field, op: "ADD", amount, everyWeeks: every, startWeek: Math.min(2, block.weeks.length), endWeek: null }))}
-        className="h-12 rounded-2xl bg-accent text-[15px] font-semibold text-white disabled:opacity-50"
+        className="btn-pri h-11 text-[14px]"
       >
         {t("Add rule")}
       </button>
@@ -180,13 +181,10 @@ export function PlanSheet({ athleteId, block, week, onClose }: { athleteId: stri
     });
   }
 
-  const item = (icon: string, title: string, hint: string, onClick: () => void, danger = false) => (
-    <button type="button" disabled={pending} onClick={onClick} className="flex min-h-14 items-center gap-3 rounded-2xl px-2 text-left active:bg-surface-2 disabled:opacity-50">
-      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-[17px] text-muted">
-        {icon}
-      </span>
+  const item = (title: string, hint: string, onClick: () => void, danger = false) => (
+    <button type="button" disabled={pending} onClick={onClick} className="-mx-5 flex min-h-12 items-center gap-3 border-b border-line px-5 py-2 text-left active:bg-surface-2 disabled:opacity-50">
       <span className="min-w-0 flex-1">
-        <span className={`block text-[15px] font-semibold ${danger ? "text-miss" : ""}`}>{title}</span>
+        <span className={`block text-[14px] font-medium ${danger ? "text-miss" : ""}`}>{title}</span>
         <span className="block text-[12px] text-muted">{hint}</span>
       </span>
     </button>
@@ -196,18 +194,18 @@ export function PlanSheet({ athleteId, block, week, onClose }: { athleteId: stri
     <Sheet title={`${block.program.name} · ${block.phase}`} onClose={onClose}>
       {!making ? (
         <>
-          <span className="text-[12px] font-semibold tracking-[0.12em] text-muted">{t("THIS PHASE")}</span>
-          {item("+", t("Add a week"), t("A copy of the last regular week; progression rules carry on."), () => run(() => addWeek(block.id)))}
-          {item("⧉", t("Copy week {n}", { n: week.order }), t("Added after the last week."), () => run(() => duplicateWeek(week.id)))}
+          <span className="-mx-5 border-b border-border px-5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{t("THIS PHASE")}</span>
+          {item(t("Add a week"), t("A copy of the last regular week; progression rules carry on."), () => run(() => addWeek(block.id)))}
+          {item(t("Copy week {n}", { n: week.order }), t("Added after the last week."), () => run(() => duplicateWeek(week.id)))}
           {block.weeks.length > 1 &&
-            item("−", t("Remove week {n}", { n: week.order }), t("Its sessions go; sets already logged stay with the athlete."), () => {
+            item(t("Remove week {n}", { n: week.order }), t("Its sessions go; sets already logged stay with the athlete."), () => {
               if (window.confirm(t("Remove week {n}?", { n: week.order }))) run(() => deleteWeek(block.id, week.order));
             }, true)}
-          <span className="mt-2 text-[12px] font-semibold tracking-[0.12em] text-muted">{t("PROGRAM")}</span>
-          {item("→", t("Add the next phase"), t("Starts the day this program's last phase ends."), () =>
+          <span className="-mx-5 mt-2 border-b border-border px-5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{t("PROGRAM")}</span>
+          {item(t("Add the next phase"), t("Starts the day this program's last phase ends."), () =>
             run(() => addPhase(block.program.id), (id) => router.push(`${base}&block=${id}`)),
           )}
-          {item("★", t("New program"), t("Empty, with the days of the week you set in Settings."), () => setMaking(true))}
+          {item(t("New program"), t("Empty, with the days of the week you set in Settings."), () => setMaking(true))}
         </>
       ) : (
         <form
@@ -217,16 +215,16 @@ export function PlanSheet({ athleteId, block, week, onClose }: { athleteId: stri
           }}
           className="flex flex-col gap-3"
         >
-          <label className="flex flex-col gap-1.5 text-[12px] text-muted">
+          <label className="flex flex-col gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">
             {t("Name")}
-            <input value={name} onChange={(e) => setName(e.target.value)} required className="h-11 rounded-xl border border-border bg-background px-3 text-[15px] text-foreground outline-none focus:border-accent" />
+            <input value={name} onChange={(e) => setName(e.target.value)} required className="h-11 rounded border border-border bg-background px-2.5 text-[15px] font-normal normal-case tracking-normal text-foreground outline-none focus:border-accent" />
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] text-muted">
+          <label className="flex flex-col gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">
             {t("Starts")}
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required className="h-11 rounded-xl border border-border bg-background px-3 text-[15px] text-foreground outline-none focus:border-accent" />
+            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required className="h-11 rounded border border-border bg-background px-2.5 text-[15px] font-normal normal-case tracking-normal text-foreground outline-none focus:border-accent" />
           </label>
           <Stepper label={t("Weeks")} value={String(weeks)} onDown={() => setWeeks((w) => Math.max(1, w - 1))} onUp={() => setWeeks((w) => Math.min(16, w + 1))} />
-          <button type="submit" disabled={pending || !name.trim()} className="h-12 rounded-2xl bg-accent text-[15px] font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={pending || !name.trim()} className="btn-pri h-11 text-[14px]">
             {t("Create program")}
           </button>
         </form>

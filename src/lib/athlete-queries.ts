@@ -389,15 +389,24 @@ export type InboxMessage = {
   body: string;
   read: boolean;
   createdAt: string;
+  /** Moves on every edit, read or delete: the open chat asks for what changed after it. */
+  updatedAt: string;
+  /** Only in a `changedSince` answer: the message was deleted, drop it. */
+  deleted?: true;
 };
 
 /**
  * The whole chat with the coach, oldest first — or, for some days, just the coach's notes
- * about those sessions, newest first.
+ * about those sessions, newest first. With `changedSince`, only the messages written, edited,
+ * read or deleted since then, deleted ones included and marked.
  */
-export async function inboxFor(athleteId: string, days?: string[]): Promise<InboxMessage[]> {
+export async function inboxFor(athleteId: string, days?: string[], changedSince?: Date): Promise<InboxMessage[]> {
   const rows = await prisma.coachMessage.findMany({
-    where: { athleteId, deletedAt: null, ...(days ? { day: { in: days }, sender: "coach" } : {}) },
+    where: {
+      athleteId,
+      ...(changedSince ? { updatedAt: { gte: changedSince } } : { deletedAt: null }),
+      ...(days ? { day: { in: days }, sender: "coach" } : {}),
+    },
     orderBy: days ? [{ day: "desc" }, { createdAt: "desc" }] : { createdAt: "asc" },
   });
   const dayIds = [...new Set(rows.map((r) => r.dayId).filter((id): id is string => id !== null))];
@@ -412,6 +421,8 @@ export async function inboxFor(athleteId: string, days?: string[]): Promise<Inbo
     body: r.body,
     read: r.readAt !== null,
     createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+    ...(r.deletedAt ? { deleted: true as const } : {}),
   }));
 }
 

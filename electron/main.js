@@ -1,6 +1,6 @@
 "use strict";
 
-const { app, BrowserWindow, Menu, Tray, shell, dialog, ipcMain, nativeImage } = require("electron");
+const { app, BrowserWindow, Menu, Tray, shell, dialog, ipcMain, nativeImage, safeStorage } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const net = require("node:net");
@@ -10,6 +10,14 @@ const crypto = require("node:crypto");
 const { migrate, ensureCoach } = require("./migrate");
 
 const dev = !app.isPackaged;
+
+/**
+ * A test copy against the staging server (`npm run desktop:staging`): its own database and
+ * Electron profile in this folder, never %APPDATA%, so it runs beside the real Topset and
+ * can't touch its data. Before the single-instance lock, which lives in the profile.
+ */
+const testDir = dev && process.env.TOPSET_TEST_DIR ? path.resolve(process.env.TOPSET_TEST_DIR) : null;
+if (testDir) app.setPath("userData", path.join(testDir, "electron"));
 
 /** Started by Windows at sign-in: runs in the tray, synced and ready, until the coach opens it. */
 const startHidden = process.argv.includes("--hidden");
@@ -34,6 +42,7 @@ function beside() {
 }
 
 function databaseFile() {
+  if (testDir) return path.join(testDir, "topset.db");
   if (dev) return path.join(app.getAppPath(), "dev.db");
   if (fs.existsSync(beside())) return beside();
   return path.join(app.getPath("appData"), "Topset", "topset.db");
@@ -60,6 +69,32 @@ const migrationsDir = app.isPackaged
  */
 function cloudFile() {
   return path.join(path.dirname(databaseFile()), "topset-cloud.json");
+}
+
+/**
+ * The key the sign-in token in topset-cloud.json is sealed with (see `readConfig` in sync.ts),
+ * kept beside it encrypted by Windows for this user: copied to another account or computer,
+ * neither file opens. Made on first start; null where the OS can't encrypt (the token then
+ * stays in clear, as before).
+ */
+function cloudKey() {
+  if (!safeStorage.isEncryptionAvailable()) return null;
+  const file = path.join(path.dirname(databaseFile()), "topset-cloud.key");
+  try {
+    if (fs.existsSync(file)) return safeStorage.decryptString(fs.readFileSync(file));
+  } catch (error) {
+    // Unreadable (another Windows user's, say): the sealed token can't open, so the coach signs
+    // in again, under a new key.
+    console.error("[topset] cloud key unreadable, making a new one", error);
+  }
+  try {
+    const key = crypto.randomBytes(32).toString("hex");
+    fs.writeFileSync(file, safeStorage.encryptString(key));
+    return key;
+  } catch (error) {
+    console.error("[topset] cloud key", error);
+    return null;
+  }
 }
 
 /**
@@ -415,30 +450,37 @@ function applyInstallerChoices(db, file) {
 const LOGO_MAX_PX = 220;
 
 /**
- * Logos uploaded before Settings scaled them down sit full size in the coach's settings,
- * which are rewritten whole on every change: a 2460 px logo made each save rewrite ~215 KB.
- * Scaled once here; sync carries the smaller one up like any other settings change.
+ * Logos uploaded before Settings scaled them down sit full size, and every sync of a change
+ * to them carries the lot: a 2460 px logo was ~215 KB. Scaled once here; sync carries the
+ * smaller one up. A logo still inside the settings (dev.db, built by `prisma db push`, never
+ * runs the coach_logo migration) moves to its own column on the way.
  */
 function shrinkStoredLogo(db) {
   try {
-    const row = db.prepare(`SELECT id, settings FROM "Coach" LIMIT 1`).get();
+    const row = db.prepare(`SELECT id, settings, logo FROM "Coach" LIMIT 1`).get();
     if (!row) return;
     const settings = JSON.parse(row.settings || "{}");
-    const logo = settings.branding?.logo;
+    const inSettings = settings.branding?.logo;
+    const moving = typeof inSettings === "string" && inSettings.startsWith("data:");
+    let logo = moving ? inSettings : row.logo;
     const m = typeof logo === "string" && /^data:image\/(png|jpeg);base64,/.exec(logo);
-    if (!m) return;
-    const image = nativeImage.createFromDataURL(logo);
-    const { width, height } = image.getSize();
-    const scale = Math.min(1, LOGO_MAX_PX / height, (LOGO_MAX_PX * 4) / width);
-    if (!height || scale === 1) return;
-    const small = image.resize({ width: Math.round(width * scale), height: Math.round(height * scale), quality: "best" });
-    const bytes = m[1] === "png" ? small.toPNG() : small.toJPEG(90);
-    const next = `data:image/${m[1]};base64,${bytes.toString("base64")}`;
-    if (next.length >= logo.length) return;
-    settings.branding.logo = next;
-    db.prepare(`UPDATE "Coach" SET settings = ? WHERE id = ?`).run(JSON.stringify(settings), row.id);
+    if (m) {
+      const image = nativeImage.createFromDataURL(logo);
+      const { width, height } = image.getSize();
+      const scale = Math.min(1, LOGO_MAX_PX / height, (LOGO_MAX_PX * 4) / width);
+      if (height && scale < 1) {
+        const small = image.resize({ width: Math.round(width * scale), height: Math.round(height * scale), quality: "best" });
+        const bytes = m[1] === "png" ? small.toPNG() : small.toJPEG(90);
+        const next = `data:image/${m[1]};base64,${bytes.toString("base64")}`;
+        if (next.length < logo.length) logo = next;
+      }
+    }
+    if (!moving && logo === row.logo) return;
+    if (moving) settings.branding.logo = "stored";
+    db.prepare(`UPDATE "Coach" SET settings = ?, logo = ? WHERE id = ?`).run(JSON.stringify(settings), logo, row.id);
   } catch (error) {
-    // A logo that won't scale stays as it was; it must not keep the app from opening.
+    // A logo that won't scale (or a dev.db without the column yet) stays as it was; it must
+    // not keep the app from opening.
     console.error("[topset] logo shrink failed", error);
   }
 }
@@ -467,8 +509,9 @@ async function prepareDatabase(file) {
     db.pragma("journal_mode = WAL");
     db.pragma("foreign_keys = ON");
     // dev.db is built by `prisma db push`: it has the tables but no migration ledger, so
-    // replaying the migrations over it fails on the first CREATE TABLE.
-    if (!dev) migrate(db, migrationsDir);
+    // replaying the migrations over it fails on the first CREATE TABLE. A test copy's own
+    // database (.staging) is made like an installed one, so it migrates.
+    if (!dev || testDir) migrate(db, migrationsDir);
     ensureCoach(db);
     applyInstallerChoices(db, file);
     shrinkStoredLogo(db);
@@ -550,6 +593,13 @@ function openWindow() {
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: "deny" };
+  });
+  // Same for a plain link or a page moving itself: only the app's own server loads in here
+  // (it has the preload bridge); anything else goes to the browser, or nowhere.
+  window.webContents.on("will-navigate", (event, url) => {
+    if (new URL(url).origin === new URL(window.webContents.getURL()).origin) return;
+    event.preventDefault();
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
   });
 
   // The X puts Topset in the tray; it keeps syncing there and opens again at once.
@@ -638,6 +688,7 @@ async function start() {
       // Sent with every sync, so the server can turn away a copy too old for it.
       TOPSET_APP_VERSION: app.getVersion(),
       TOPSET_CLOUD_FILE: cloudFile(),
+      TOPSET_CLOUD_KEY: cloudKey() ?? "",
       // A desktop app never works on the server's database, whatever the shell has set.
       TURSO_DATABASE_URL: "",
       TURSO_AUTH_TOKEN: "",

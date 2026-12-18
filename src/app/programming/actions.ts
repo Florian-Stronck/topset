@@ -2,10 +2,9 @@
 
 import { assertCoach } from "@/lib/role";
 import { revalidatePath } from "next/cache";
-import type { IntensityType, ProgField, ProgOp, Tier } from "@prisma/client";
+import type { IntensityType, Prisma, ProgField, ProgOp, Tier } from "@prisma/client";
 import { loadSettings } from "@/lib/coach-settings";
-import { t } from "@/lib/i18n";
-import { phaseName } from "@/lib/settings";
+import { phaseName, t } from "@/lib/i18n";
 import { snapStart, weekdayOfDay } from "@/lib/dates";
 import { isRestName, templateDays, trainingDayName } from "@/lib/days";
 import { prisma } from "@/lib/prisma";
@@ -534,12 +533,20 @@ export async function restoreRow(
 /** What the athlete logged on a row, and where the row sat — a week's copies come back with new ids. */
 export type LoggedRow = Awaited<ReturnType<typeof loggedRows>>[number];
 
+/** A row the athlete put anything on: sets, a weight, an RPE or a note. */
+const HAS_RESULTS = [
+  { logs: { some: {} } },
+  { actualWeight: { not: null } },
+  { performedRpe: { not: null } },
+  { athleteNotes: { not: null } },
+] satisfies Prisma.ExerciseRowWhereInput[];
+
 /** Every row of a phase that the athlete logged anything on, by its place in the phase. */
 async function loggedRows(blockId: string) {
   const rows = await prisma.exerciseRow.findMany({
     where: {
       day: { week: { blockId } },
-      OR: [{ logs: { some: {} } }, { actualWeight: { not: null } }, { performedRpe: { not: null } }, { athleteNotes: { not: null } }],
+      OR: HAS_RESULTS,
     },
     select: {
       id: true,
@@ -592,6 +599,30 @@ export async function deleteRow(rowId: string) {
     (await prisma.exerciseRow.findMany({ where: { id: { in: logged.map((r) => r.id) } }, select: { id: true } })).map((r) => r.id),
   );
   return logged.filter((r) => !left.has(r.id));
+}
+
+/**
+ * `deleteRow` for where there is no undo (the coach's phone). Deletes nothing, and says so,
+ * when the athlete has results on the row — or, while weeks sync, on that day of a later
+ * week the sync would take the row out of as well. True when the row is gone.
+ */
+export async function deleteUnloggedRow(rowId: string) {
+  assertCoach();
+  const row = await prisma.exerciseRow.findUnique({
+    where: { id: rowId },
+    select: { day: { select: { index: true, week: { select: { blockId: true, order: true } } } } },
+  });
+  if (!row) return true;
+  const { syncWeeks: synced } = await loadSettings();
+  const { index, week } = row.day;
+  // ponytail: any later logged row on that weekday counts, not only the ones the sync would take.
+  const later = { day: { index, week: { blockId: week.blockId, locked: false, order: { gt: week.order } } } };
+  const logged = await prisma.exerciseRow.count({
+    where: { AND: [{ OR: synced ? [{ id: rowId }, later] : [{ id: rowId }] }, { OR: HAS_RESULTS }] },
+  });
+  if (logged > 0) return false;
+  await deleteRow(rowId);
+  return true;
 }
 
 /** Deletes a row and joins the week after it to the week before, as `deleteRow` says. */
@@ -1022,10 +1053,52 @@ export async function updateProgram(programId: string, patch: { name?: string })
   revalidateAll();
 }
 
+/**
+ * Archives a program, or brings it back: out of the program lists, nothing deleted. Its
+ * sessions and logs stay in Tracking and the athlete's history, its days on the calendar.
+ */
+export async function archiveProgram(programId: string, archived: boolean) {
+  assertCoach();
+  await prisma.program.update({ where: { id: programId }, data: { archivedAt: archived ? new Date() : null } });
+  revalidateAll();
+}
+
+/**
+ * Deletes a program with its phases, for good: only offered for an archived one. Returns all
+ * of it, logged sets included, for the undo.
+ */
 export async function deleteProgram(programId: string) {
   assertCoach();
+  const snapshot = await prisma.program.findUnique({
+    where: { id: programId },
+    include: { phases: { include: { weeks: { include: WEEK_TREE } } } },
+  });
+  if (!snapshot) return null;
   await prisma.program.delete({ where: { id: programId } });
   revalidateAll();
+  return snapshot;
+}
+
+export type ProgramSnapshot = NonNullable<Awaited<ReturnType<typeof deleteProgram>>>;
+
+/** Undoes `deleteProgram`: the program and every phase back under their own ids. */
+export async function restoreProgram({ phases, ...program }: ProgramSnapshot) {
+  assertCoach();
+  await prisma.$transaction(async (tx) => {
+    await tx.program.create({ data: program });
+    for (const { weeks, ...block } of phases) {
+      await tx.block.create({ data: block });
+      await recreateWeeks(tx, weeks);
+    }
+  });
+  for (const block of phases) await relinkChain(block.id);
+  revalidateAll();
+}
+
+/** How many sessions of a program the athlete logged anything on — what a delete would take. */
+export async function loggedSessions(programId: string) {
+  assertCoach();
+  return prisma.day.count({ where: { week: { block: { programId } }, rows: { some: { OR: HAS_RESULTS } } } });
 }
 
 /** A phase's own settings: what it is called and when it runs. */

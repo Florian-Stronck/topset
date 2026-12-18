@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useCoachActions } from "@/components/CoachActions";
 import { shortDate } from "@/lib/athlete-format";
 import { useCommands, type Command } from "@/lib/commands";
@@ -9,8 +9,12 @@ import { formatMoment } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import type { MessageData } from "@/lib/queries";
 
-/** How often an open chat on screen fetches new messages from the server. */
-const POLL_MS = 2_000;
+/**
+ * How often an open chat on screen asks for new messages: every 2 s while it's lively, slower
+ * after 5 quiet checks, slowest after 10. News, sending or typing makes it quick again.
+ */
+const STEPS_MS = [2_000, 5_000, 15_000];
+const QUIET_PER_STEP = 5;
 
 /**
  * The chat with one athlete: their messages on the left, the coach's on the right — session
@@ -47,16 +51,43 @@ export function ChatView({
     if (unread > 0) void markChatRead(athlete.id).then(() => router.refresh());
   }, [athlete.id, unread, router, markChatRead]);
 
+  // Quiet checks in a row; the poll's pace follows it. A ref, so a reset needs no re-render.
+  const quiet = useRef(0);
+  const wake = useRef<() => void>(() => {});
+
   useEffect(() => {
-    let busy = false;
-    const timer = setInterval(() => {
-      if (busy || document.visibilityState !== "visible") return;
-      busy = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const next = () => {
+      clearTimeout(timer);
+      if (stopped || document.visibilityState !== "visible") return;
+      const step = Math.min(Math.floor(quiet.current / QUIET_PER_STEP), STEPS_MS.length - 1);
+      timer = setTimeout(look, STEPS_MS[step]);
+    };
+    const look = () => {
       void pollChat()
-        .then((news) => news && router.refresh())
-        .finally(() => (busy = false));
-    }, POLL_MS);
-    return () => clearInterval(timer);
+        .then((news) => {
+          if (news) {
+            quiet.current = 0;
+            router.refresh();
+          } else quiet.current++;
+        })
+        .catch(() => quiet.current++)
+        .finally(next);
+    };
+    wake.current = () => {
+      quiet.current = 0;
+      next();
+    };
+    // Hidden: nothing runs. Back on screen: look straight away.
+    const onVisible = () => (document.visibilityState === "visible" ? look() : clearTimeout(timer));
+    document.addEventListener("visibilitychange", onVisible);
+    next();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [router, pollChat]);
 
   useEffect(() => {
@@ -74,6 +105,7 @@ export function ChatView({
     const body = draft.trim();
     if (!body || pending) return;
     setError(null);
+    wake.current();
     startTransition(async () => {
       try {
         if (editing) {
@@ -117,7 +149,7 @@ export function ChatView({
                   <p className="whitespace-pre-wrap">{m.body}</p>
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 px-1 text-[10px] text-muted-2">
-                  <span>{formatMoment(m.createdAt, true)}</span>
+                  <Moment at={m.createdAt} />
                   {mine && <span>{m.readAt ? t("read") : t("not read yet")}</span>}
                   {mine && (
                     <>
@@ -155,6 +187,7 @@ export function ChatView({
         <textarea
           id="chat-compose"
           value={draft}
+          onFocus={() => wake.current()}
           rows={draft.includes("\n") ? 3 : 1}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -183,4 +216,15 @@ export function ChatView({
       {error && <div className="text-[11px] text-miss">{error}</div>}
     </div>
   );
+}
+
+const noop = () => () => {};
+
+/**
+ * When a message was sent, in this device's own time zone. The server renders in UTC, so the
+ * time is left out until the page has hydrated: otherwise it flashes from UTC to local.
+ */
+function Moment({ at }: { at: Date | string }) {
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  return <span>{hydrated ? formatMoment(at, true) : ""}</span>;
 }

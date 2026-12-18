@@ -11,10 +11,10 @@ import { formatAnswer, LOW_READINESS, readinessOf, type CheckinAnswerData, type 
 import { dayStatus, daySets, offPlan, prescribedRpe, rpeDelta, type DayStatus, type OffPlan } from "@/lib/compliance";
 import { formatDate, formatMoment, weekdayOf, weekdayOfDay } from "@/lib/dates";
 import { useCommands, type Command } from "@/lib/commands";
-import { plural, t, weekdayShort } from "@/lib/i18n";
+import { plural, t, tierLabel, weekdayShort } from "@/lib/i18n";
 import { estimate1RM, rpeTableFor, formatPrescription, maxesOf, oneRepMaxFor, resolveDay } from "@/lib/intensity";
 import { colorOfTarget, setTrackingPref, tierShade, usePref } from "@/lib/prefs";
-import { TIERS, tierLabel } from "@/lib/settings";
+import { TIERS } from "@/lib/settings";
 import type { AthleteCheckins, MessageData } from "@/lib/queries";
 import { dateOfDay, weekOn } from "@/lib/schedule";
 import { volumeText } from "@/lib/duration";

@@ -37,10 +37,18 @@ yarn-error.log*
 # vercel
 .vercel
 
-# prisma sqlite
-/dev.db
-/dev.db-journal
-/dev.db.backup-*
+# local sqlite databases in any folder (athlete data): dev.db, -wal/-shm/-journal, backups
+*.db
+*.db-*
+*.db.bak*
+*.db.backup*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
+# desktop test copy against staging (npm run desktop:staging): its database and bypass secret
+/.staging/
 
 # desktop build
 /release
@@ -54,6 +62,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /topset-cloud.json
+/topset-cloud.key
 /topset-settings.json
 /topset-videos
 

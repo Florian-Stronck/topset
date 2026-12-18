@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { plural, t } from "@/lib/i18n";
 import { formatMoment } from "@/lib/dates";
+import { VideoReview } from "@/components/VideoReview";
 import { shrinkVideo } from "@/lib/shrink-video";
 import type { VideoFile } from "@/lib/videos";
 
@@ -324,14 +325,12 @@ function VideoDialog({
                   </div>
                 </div>
               ) : (
-                <video
+                <VideoReview
                   key={playing}
+                  rowId={rowId}
+                  name={playing}
                   src={fileUrl(rowId, playing)}
-                  controls
-                  autoPlay
-                  playsInline
-                  onError={() => setBroken((b) => new Set(b).add(playing))}
-                  className="mx-auto max-h-[60vh] w-full"
+                  onBroken={() => setBroken((b) => new Set(b).add(playing))}
                 />
               )}
             </div>

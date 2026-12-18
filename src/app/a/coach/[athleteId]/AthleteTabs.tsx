@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { tab, tabRow } from "@/app/a/coach/sheet";
 import { t } from "@/lib/i18n";
 
 const PAGES = [
@@ -17,7 +18,7 @@ export function AthleteTabs({ athleteId }: { athleteId: string }) {
   const path = usePathname();
   const base = `/a/coach/${athleteId}`;
   return (
-    <nav aria-label={t("Athlete pages")} className="-mx-4 flex gap-1.5 overflow-x-auto border-b border-border px-4 pb-3 pt-1">
+    <nav aria-label={t("Athlete pages")} className={`${tabRow} mt-1`}>
       {PAGES.map((p) => {
         const on = path === base + p.path;
         return (
@@ -25,7 +26,7 @@ export function AthleteTabs({ athleteId }: { athleteId: string }) {
             key={p.path}
             href={base + p.path}
             aria-current={on ? "page" : undefined}
-            className={`flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] ${on ? "bg-accent font-semibold text-white" : "bg-surface-2 text-muted"}`}
+            className={tab(on)}
           >
             {t(p.label)}
           </Link>

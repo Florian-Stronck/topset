@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -121,14 +122,49 @@ function configFile(): string | null {
   return process.env.TOPSET_CLOUD_FILE || null;
 }
 
+/**
+ * The key the desktop shell hands over (`TOPSET_CLOUD_KEY`, kept on disk encrypted by Windows
+ * for this user): the sign-in token is stored encrypted with it, so the file alone opens nothing.
+ * Without one (plain `next dev`, or no OS encryption) the token stays as it was, in clear.
+ */
+function cloudKey(): Buffer | null {
+  const hex = process.env.TOPSET_CLOUD_KEY;
+  return hex && hex.length === 64 ? Buffer.from(hex, "hex") : null;
+}
+
+function seal(token: string, key: Buffer): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const body = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64");
+}
+
+function unseal(sealed: string, key: Buffer): string | null {
+  try {
+    const raw = Buffer.from(sealed, "base64");
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key, raw.subarray(0, 12));
+    decipher.setAuthTag(raw.subarray(12, 28));
+    return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
 export function readConfig(): CloudConfig | null {
   const file = configFile();
   if (!file) return null;
   try {
     const c = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8"));
-    if (typeof c.server !== "string" || typeof c.token !== "string" || !c.token) return null;
+    const key = cloudKey();
+    const inClear = typeof c.tokenSealed !== "string";
+    const token = typeof c.tokenSealed === "string" ? (key ? unseal(c.tokenSealed, key) : null) : c.token;
+    if (typeof c.server !== "string" || typeof token !== "string" || !token) return null;
+    delete c.tokenSealed;
+    c.token = token;
     // Signed in before usernames: the server renamed the account to the part before the @.
     if (typeof c.username !== "string") c.username = String(c.email ?? "").split("@")[0];
+    // Saved in clear by an older version: sealed from now on.
+    if (key && inClear) writeConfig(c);
     return c as CloudConfig;
   } catch {
     return null;
@@ -138,7 +174,12 @@ export function readConfig(): CloudConfig | null {
 export function writeConfig(config: CloudConfig | null): void {
   const file = configFile();
   if (!file) throw new Error("Only the desktop app can sign in.");
-  if (config) fs.writeFileSync(/*turbopackIgnore: true*/ file, JSON.stringify(config, null, 2));
+  const key = cloudKey();
+  if (config) {
+    const { token, ...rest } = config;
+    const saved = key ? { ...rest, tokenSealed: seal(token, key) } : config;
+    fs.writeFileSync(/*turbopackIgnore: true*/ file, JSON.stringify(saved, null, 2));
+  }
   else fs.rmSync(/*turbopackIgnore: true*/ file, { force: true });
 }
 
@@ -187,6 +228,10 @@ export async function api<T>(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(process.env.TOPSET_APP_VERSION ? { [VERSION_HEADER]: process.env.TOPSET_APP_VERSION } : {}),
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        // A test copy syncing with a preview, which sits behind Vercel Authentication.
+        ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+          ? { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET }
+          : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
@@ -237,6 +282,9 @@ function insertAll(db: Database.Database, table: string, rows: Row[]) {
 // --- what this computer last sent, and how far it has read the server's plan log -------
 
 type Sent = Map<string, Map<string, string>>;
+
+/** Where `sent` keeps what went up of the coach's logo (see `push`). */
+const LOGO_SENT = "Coach.logo";
 
 const PLAN_REV = "planRev";
 
@@ -588,7 +636,7 @@ export function applyPlan(db: Database.Database, data: Pick<PlanData, "rows" | "
       // An edit here waiting to go up.
       if (held && coachSignature(table, held, cols) !== mine.get(row.id)) continue;
       // Only columns both sides have; the athlete's own ones are for the athlete pull.
-      const given = cols.filter((c) => c in row && (!held || !athlete.includes(c)) && (table !== "Coach" || c === "name" || c === "settings"));
+      const given = cols.filter((c) => c in row && (!held || !athlete.includes(c)) && (table !== "Coach" || c === "name" || c === "settings" || c === "logo"));
       try {
         if (held) {
           const set = given.filter((c) => c !== "id");
@@ -734,9 +782,17 @@ async function push(config: CloudConfig, force: boolean): Promise<void> {
     const changes = tableChanges(t, rows, cols, s.sent.get(t) ?? new Map());
     next.set(t, changes.signatures);
     if (locked.size) changes.upsert = changes.upsert.filter((r) => !keepBack(t, String(r.id)));
+    // The logo goes up only when it changed, not with every settings change: what was sent
+    // of it is kept apart, as if it were a table of its own.
+    const logos = new Map(t === "Coach" ? rows.map((r) => [String(r.id), coachSignature(t, { id: r.id, logo: r.logo ?? null }, ["logo"])]) : []);
+    if (logos.size) next.set(LOGO_SENT, logos);
     if (changes.upsert.length || changes.remove.length) {
       payload.tables[t] = {
-        upsert: changes.upsert.map((r) => Object.fromEntries(sentCols.map((c) => [c, r[c] ?? null])) as Row),
+        upsert: changes.upsert.map((r) => {
+          const out = Object.fromEntries(sentCols.map((c) => [c, r[c] ?? null])) as Row;
+          if (logos.size && s.sent?.get(LOGO_SENT)?.get(String(r.id)) === logos.get(String(r.id))) delete out.logo;
+          return out;
+        }),
         remove: changes.remove,
       };
     }
@@ -813,7 +869,7 @@ async function push(config: CloudConfig, force: boolean): Promise<void> {
   s.dataVersion = version;
 }
 
-const ORDER = ["Coach", "Competition", "Athlete", "Program", "Meet", "Block", "Attempt", "Week", "Day", "ExerciseRow", "ProgressionRule"];
+const ORDER = ["Coach", "Competition", "Athlete", "Program", "Meet", "Block", "Attempt", "Week", "Day", "ExerciseRow", "ProgressionRule", "VideoNote"];
 
 function split(payload: Push): Push[] {
   const count = Object.values(payload.tables).reduce((n, t) => n + t.upsert.length + t.remove.length, 0);

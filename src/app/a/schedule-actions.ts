@@ -1,5 +1,6 @@
 "use server";
 
+import { bumpCoaches } from "@/lib/phone-coach";
 import { revalidatePath } from "next/cache";
 import { getAthleteByToken, getAthleteCalendar } from "@/lib/athlete-queries";
 import { athleteToday } from "@/lib/athlete-today";
@@ -20,11 +21,8 @@ async function athleteOf(token: string) {
 
 /** The coach's desktop app pulls only once this moves; see `changed` in actions.ts. */
 async function changed(token: string) {
-  await prisma.coach.updateMany({
-    // The athlete's coach, and every coach they're shared with.
-    where: { OR: [{ athletes: { some: { accessToken: token } } }, { shares: { some: { athlete: { accessToken: token } } } }] },
-    data: { athleteVersion: { increment: 1 } },
-  });
+  await bumpCoaches({ accessToken: token });
+  // Unlike a logged set, a moved session changes the athlete's calendar: their pages redraw.
   revalidatePath(`/a/${token}`, "layout");
   revalidatePath("/tracking");
 }

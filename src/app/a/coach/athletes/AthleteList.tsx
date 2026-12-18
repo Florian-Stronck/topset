@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Empty, td, th } from "@/app/a/coach/sheet";
 import { t } from "@/lib/i18n";
 
 export type AthleteRow = {
   id: string;
   name: string;
-  initials: string;
   program: string;
   unread: number;
   /** Days to their next meet, if one is set. */
@@ -36,8 +36,8 @@ export function AthleteList({ rows }: { rows: AthleteRow[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <label className="flex h-11 items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 text-muted">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <label className="flex h-10 items-center gap-2 rounded border border-border px-2.5 text-muted-2 focus-within:border-accent">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
         </svg>
@@ -50,60 +50,45 @@ export function AthleteList({ rows }: { rows: AthleteRow[] }) {
           className="min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-2"
         />
       </label>
-      <div role="group" aria-label={t("Filter")} className="flex gap-2">
+      <div role="group" aria-label={t("Filter")} className="seg self-start">
         {filters.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={filter === f.id}
-            onClick={() => setFilter(f.id)}
-            className={`h-9 rounded-full border px-4 text-[13px] ${filter === f.id ? "border-accent bg-accent-soft text-accent" : "border-border text-muted"}`}
-          >
+          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className="h-8 px-3 text-[13px]">
             {f.label}
           </button>
         ))}
       </div>
 
       {shown.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-[14px] text-muted">
-          {rows.length === 0 ? t("No athletes yet. Add them in the desktop app; they show up here once it has synced.") : t("Nothing here with these filters.")}
-        </p>
+        <Empty>{rows.length === 0 ? t("No athletes yet. Add them in the desktop app; they show up here once it has synced.") : t("Nothing here with these filters.")}</Empty>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {shown.map((a) => (
-            <li key={a.id}>
-              <Link href={`/a/coach/${a.id}`} className="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-3.5 active:bg-surface-2">
-                <span className="flex items-center gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-semibold">{a.initials}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-semibold">{a.name}</span>
-                    <span className="block truncate text-[13px] text-muted">{a.program}</span>
-                  </span>
-                  {a.unread > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1.5 text-[12px] font-bold text-white">{a.unread}</span>}
-                </span>
-                {(a.meetDays !== null || a.shared || !a.linked) && (
-                  <span className="flex flex-wrap gap-1.5">
-                    {a.meetDays !== null && (
-                      <Tag dot="bg-warn">{t("{meet} in {n} d", { meet: a.meetName ?? t("Meet"), n: a.meetDays })}</Tag>
-                    )}
-                    {a.shared && <Tag dot="bg-muted-2">{a.shared}</Tag>}
-                    {!a.linked && <Tag dot="bg-muted-2">{t("No check-in link yet")}</Tag>}
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <table className="-mx-4 w-[calc(100%+2rem)] border-collapse text-[14px]">
+          <thead>
+            <tr>
+              <th className={`${th} pl-4`}>{t("NAME")}</th>
+              <th className={`${th} text-right`}>{t("MEET")}</th>
+              <th className={`${th} pr-4 text-right`}>{t("Unread")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((a) => (
+              <tr key={a.id}>
+                <td className={`${td} h-[52px] pl-4`}>
+                  <Link href={`/a/coach/${a.id}`} className="block py-1.5">
+                    <span className="block truncate font-medium">{a.name}</span>
+                    <span className="block truncate text-[12px] text-muted">
+                      {[a.program, a.shared, a.linked ? null : t("No check-in link yet")].filter(Boolean).join(" · ")}
+                    </span>
+                  </Link>
+                </td>
+                <td className={`${td} whitespace-nowrap text-right ${a.meetDays !== null && a.meetDays <= 42 ? "text-warn" : "text-muted"}`}>
+                  {a.meetDays !== null && <span title={a.meetName ?? undefined}>{t("{n} d", { n: a.meetDays })}</span>}
+                </td>
+                <td className={`${td} pr-4 text-right font-semibold text-accent`}>{a.unread > 0 ? a.unread : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
-  );
-}
-
-function Tag({ dot, children }: { dot: string; children: React.ReactNode }) {
-  return (
-    <span className="flex h-7 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-[12px] text-muted">
-      <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
-      {children}
-    </span>
   );
 }

@@ -6,8 +6,8 @@ import { WEEKDAYS } from "@/lib/types";
 import { dayName } from "@/lib/days";
 import { formatDate, weekdayOfDay } from "@/lib/dates";
 import { brandBlockHeight, drawBrandBlock, footerText } from "@/lib/branding";
-import { activeSettings, tierLabel } from "@/lib/settings";
-import { t } from "@/lib/i18n";
+import { activeSettings } from "@/lib/settings";
+import { t, tierLabel } from "@/lib/i18n";
 
 // Phone-width page. Height is per-week: each page grows to fit its own week, so a
 // week is never split across pages.

@@ -7,7 +7,7 @@ import { toProgramFile } from "@/lib/program-file";
 import { toRepwiseTsv, toRepwiseXlsx } from "@/lib/repwise";
 import { prisma } from "@/lib/prisma";
 import { getProgramBlocks } from "@/lib/queries";
-import { loadSettings } from "@/lib/coach-settings";
+import { loadLogo, loadSettings } from "@/lib/coach-settings";
 import { exportFileName } from "@/lib/branding";
 
 /** A header that carries any name — accents and all — to the browser. */
@@ -19,6 +19,7 @@ function disposition(kind: "attachment" | "inline", filename: string) {
 export async function GET(request: Request) {
   assertCoach();
   await loadSettings();
+  await loadLogo();
   const { searchParams } = new URL(request.url);
   const blockId = searchParams.get("blockId");
   const requested = searchParams.get("format");

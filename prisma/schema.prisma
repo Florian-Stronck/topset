@@ -13,6 +13,9 @@ model Coach {
   name     String
   /// Coach-wide preferences as JSON — see src/lib/settings.ts for the shape and defaults.
   settings String    @default("{}")
+  /// The coach's logo for exports, as a data URL. Apart from `settings` (which say only
+  /// `branding.logo: "stored"`) so the settings every page reads stay small.
+  logo     String?
   /// Sign-in for the Topset server (the hosted app). Null for a coach who never signed up,
   /// and on every desktop copy — the server keeps these, sync never carries them.
   passwordHash String?
@@ -26,6 +29,10 @@ model Coach {
   /// A one-time code from the admin for setting a new password, as a hash. Server-only.
   resetCodeHash  String?
   resetExpiresAt DateTime?
+  /// When the coach accepted the terms and data processing agreement, and which version
+  /// (TERMS_VERSION). Server-only.
+  termsAcceptedAt DateTime?
+  termsVersion    Int?
   athletes Athlete[]
   sessions CoachSession[]
   shares   AthleteShare[]
@@ -135,8 +142,29 @@ model Athlete {
   moves       SessionMove[]
   meetings    Meeting[]
   meetTasks   MeetTask[]
+  consents    AthleteConsent[]
 
   @@index([coachId])
+}
+
+/// The athlete's explicit consent to their health data being processed (GDPR Art. 9), given
+/// in the athlete app before first use. Only the athlete app writes it; withdrawing sets
+/// `deletedAt`, after which the app asks again. Synced down to the coach like videos.
+model AthleteConsent {
+  id        String    @id @default(cuid())
+  athleteId String
+  athlete   Athlete   @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  /// The day it was given, `YYYY-MM-DD` on the athlete's calendar.
+  day       String
+  /// The privacy notice version agreed to (CONSENT_VERSION).
+  version   Int
+  /// Under 16, with a parent's or guardian's agreement; false is 16 or older.
+  guardian  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([athleteId, day])
 }
 
 /// An injury, from the athlete app or the coach. Both sides write it, so it syncs like
@@ -173,6 +201,9 @@ model Program {
   athlete   Athlete  @relation(fields: [athleteId], references: [id], onDelete: Cascade)
   name      String
   createdAt DateTime @default(now())
+  /// Out of the coach's program lists, everything kept: its sessions, logs and charts stay in
+  /// Tracking and the athlete's history. Null while the program is in use.
+  archivedAt DateTime?
   phases    Block[]
 
   @@index([athleteId])
@@ -382,6 +413,7 @@ model ExerciseRow {
   next   ExerciseRow? @relation("WeekChain")
 
   rules ProgressionRule[]
+  videoNotes VideoNote[]
   /// Set by set, as the athlete checked them off in the athlete app.
   logs  SetLog[]
 
@@ -648,6 +680,25 @@ model ProgressionRule {
   startWeek  Int         @default(2)
   endWeek    Int?
   enabled    Boolean     @default(true)
+
+  @@index([rowId])
+}
+
+/// A mark on one of the coach's videos of an exercise: a moment, a note, and what was drawn
+/// on that frame. The video itself stays on the coach's computer (see src/lib/videos.ts);
+/// `video` is its file name there. Coach-owned, synced like a progression rule.
+model VideoNote {
+  id        String      @id @default(cuid())
+  rowId     String
+  row       ExerciseRow @relation(fields: [rowId], references: [id], onDelete: Cascade)
+  video     String
+  /// Seconds into the video.
+  time      Float
+  text      String      @default("")
+  /// JSON list of shapes in 0..1 coordinates of the frame; null when nothing is drawn.
+  drawing   String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 
   @@index([rowId])
 }

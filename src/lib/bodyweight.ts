@@ -1,3 +1,4 @@
+import { round1 } from "@/lib/intensity";
 import { ymdOf } from "@/lib/dates";
 import { addDays, daysBetween } from "@/lib/schedule";
 
@@ -45,7 +46,6 @@ export function dailyWeights(entries: Pick<BodyweightEntry, "day" | "weight" | "
     .map(([day, { weight }]) => ({ day, weight }));
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** Mean of the daily weights in the 7 days up to and including `day`; null if none. */
 export function averageAround(daily: DailyWeight[], day: string, span = 7): number | null {

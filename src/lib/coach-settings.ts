@@ -1,8 +1,12 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { isAthleteHost } from "@/lib/role";
-import { activeSettings, DEFAULTS, parseSettings, setActiveSettings, setRequestSettings, type CoachSettings } from "@/lib/settings";
+import { workUnitAsyncStorage } from "next/dist/server/app-render/work-unit-async-storage.external";
+import { activeSettings, DEFAULTS, keyRequestsBy, LOGO_STORED, parseSettings, setActiveSettings, setRequestSettings, type CoachSettings } from "@/lib/settings";
 import { myCoach } from "@/lib/me";
+
+// One store per request across pages, server actions and route handlers alike.
+keyRequestsBy(() => workUnitAsyncStorage.getStore());
 
 /** Once per request: an athlete page's layout and the page itself both load them. */
 const coachSettings = cache((coachId: string) =>
@@ -35,4 +39,17 @@ export async function loadSettings(coachId?: string): Promise<CoachSettings> {
     if (coachId) setRequestSettings(settings);
   } else setActiveSettings(settings);
   return settings;
+}
+
+/**
+ * The coach's logo put into the settings in force, for an export that draws it. Apart from
+ * `loadSettings`: the logo can run to megabytes, and only exports need it.
+ */
+export async function loadLogo(): Promise<void> {
+  const settings = activeSettings();
+  if (settings.branding.logo !== LOGO_STORED) return;
+  const coach = await prisma.coach.findFirst({ where: await myCoach(), select: { logo: true } });
+  const next = { ...settings, branding: { ...settings.branding, logo: coach?.logo ?? null } };
+  if (isAthleteHost()) setRequestSettings(next);
+  else setActiveSettings(next);
 }

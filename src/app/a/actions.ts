@@ -1,9 +1,11 @@
 "use server";
 
+import { bumpCoaches } from "@/lib/phone-coach";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getAthleteByToken, inboxFor, rowForToken, type InboxMessage } from "@/lib/athlete-queries";
 import { athleteToday } from "@/lib/athlete-today";
+import { CONSENT_VERSION } from "@/lib/consent";
 import {
   CLIP_TYPES,
   cleanSetIndex,
@@ -93,11 +95,7 @@ async function syncRow(rowId: string) {
  * number also sees what it stands for.
  */
 async function changed(token: string) {
-  await prisma.coach.updateMany({
-    // The athlete's coach, and every coach they're shared with.
-    where: { OR: [{ athletes: { some: { accessToken: token } } }, { shares: { some: { athlete: { accessToken: token } } } }] },
-    data: { athleteVersion: { increment: 1 } },
-  });
+  await bumpCoaches({ accessToken: token });
   // Coach screens only exist on the desktop app. On the athlete host this would only throw
   // away the phone's router cache and re-render the whole page after every set.
   if (!isAthleteHost()) {
@@ -146,11 +144,12 @@ export async function logSets(token: string, rowId: string, sets: { setIndex: nu
 export async function removeSet(token: string, rowId: string, setIndex: number) {
   const row = await owned(token, rowId, setIndex);
   if (setIndex < Math.max(1, row.sets ?? 1)) throw new Error("Prescribed sets stay.");
-  await prisma.setLog.deleteMany({ where: { rowId, setIndex } });
   // Later extras close the gap, so the set numbers stay 1, 2, 3… (rowId, setIndex) is
   // unique and SQLite checks it row by row, so they go up out of the way first — past
-  // MAX_SETS, where nothing lives — and come down one below where they started.
+  // MAX_SETS, where nothing lives — and come down one below where they started. One
+  // transaction with the delete, so a failed renumber never leaves a gap.
   await prisma.$transaction([
+    prisma.setLog.deleteMany({ where: { rowId, setIndex } }),
     prisma.setLog.updateMany({ where: { rowId, setIndex: { gt: setIndex } }, data: { setIndex: { increment: MAX_SETS } } }),
     prisma.setLog.updateMany({ where: { rowId, setIndex: { gte: MAX_SETS } }, data: { setIndex: { decrement: MAX_SETS + 1 } } }),
   ]);
@@ -185,6 +184,27 @@ export async function logBodyweight(token: string, day: string, weight: number, 
   });
   await changed(token);
   return bodyweightEntry(row);
+}
+
+/**
+ * The athlete agrees to their data, health data included, being processed for their coaching
+ * (GDPR Art. 9): `guardian` when under 16 with a parent's or guardian's agreement.
+ */
+export async function giveConsent(token: string, guardian: boolean) {
+  const athlete = await getAthleteByToken(token);
+  if (!athlete) throw new Error("Not found.");
+  await prisma.athleteConsent.create({ data: { athleteId: athlete.id, day: await athleteToday(), version: CONSENT_VERSION, guardian } });
+  await changed(token);
+  revalidatePath(`/a/${token}`, "layout");
+}
+
+/** Takes consent back: the app asks again before it can be used, and the coach sees it. */
+export async function withdrawConsent(token: string) {
+  const athlete = await getAthleteByToken(token);
+  if (!athlete) throw new Error("Not found.");
+  await prisma.athleteConsent.updateMany({ where: { athleteId: athlete.id, deletedAt: null }, data: { deletedAt: new Date() } });
+  await changed(token);
+  revalidatePath(`/a/${token}`, "layout");
 }
 
 /** Takes a weigh-in back. It stays as a tombstone so the coach's copy drops it too. */
@@ -246,11 +266,21 @@ export async function saveCheckinAnswer(token: string, questionId: string, day: 
   return value;
 }
 
-/** The open chat's whole list, fetched every couple of seconds instead of the page. */
-export async function chatMessages(token: string): Promise<InboxMessage[]> {
+/**
+ * How far before the chat's newest stamp to look again: server clocks drift apart, and a
+ * note from the desktop app carries that computer's clock.
+ */
+const CHAT_SLACK_MS = 2 * 60_000;
+
+/**
+ * The open chat polls this instead of the page: the whole list, or with `since` (the newest
+ * `updatedAt` it holds) only what was written, edited, read or deleted around and after it.
+ */
+export async function chatMessages(token: string, since?: string): Promise<InboxMessage[]> {
   const athlete = await getAthleteByToken(token);
   if (!athlete) throw new Error("This link isn't valid.");
-  return inboxFor(athlete.id);
+  const at = since === undefined ? NaN : Date.parse(since);
+  return inboxFor(athlete.id, undefined, Number.isNaN(at) ? undefined : new Date(at - CHAT_SLACK_MS));
 }
 
 /** The athlete writes to their coach in the chat. */
@@ -261,7 +291,7 @@ export async function sendChat(token: string, body: string): Promise<InboxMessag
     data: { athleteId: athlete.id, sender: "athlete", day: await athleteToday(), body: cleanBody(body) },
   });
   await changed(token);
-  return { id: row.id, sender: "athlete", day: row.day, label: null, body: row.body, read: false, createdAt: row.createdAt.toISOString() };
+  return { id: row.id, sender: "athlete", day: row.day, label: null, body: row.body, read: false, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
 
 /** The athlete opened their coach's messages: these ones, or every one still unread. */

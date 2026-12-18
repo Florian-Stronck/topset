@@ -86,8 +86,16 @@ export function logPlan(
 
 /** Merged rows changed on the phone: the athlete's coaches' desktop apps pull them next (see `athleteData`). */
 export function bumpVersion(athleteId: string) {
+  return bumpCoaches({ id: athleteId });
+}
+
+/**
+ * Moves the counter of the athlete's coach and every coach they're shared with: their desktop
+ * apps pull the athlete's data only once it has moved. Called last, once the write is in.
+ */
+export function bumpCoaches(athlete: { id: string } | { accessToken: string }) {
   return prisma.coach.updateMany({
-    where: { OR: [{ athletes: { some: { id: athleteId } } }, { shares: { some: { athleteId } } }] },
+    where: { OR: [{ athletes: { some: athlete } }, { shares: { some: { athlete } } }] },
     data: { athleteVersion: { increment: 1 } },
   });
 }

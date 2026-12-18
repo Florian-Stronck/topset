@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { assertCoach } from "@/lib/role";
 import { deleteVideo, listVideos, newVideoPath, safeRowId } from "@/lib/videos";
 
@@ -47,5 +48,8 @@ export async function DELETE(request: Request, { params }: Params) {
   assertCoach();
   const { rowId } = await params;
   const name = new URL(request.url).searchParams.get("name") ?? "";
-  return NextResponse.json({ ok: deleteVideo(rowId, name) });
+  const ok = deleteVideo(rowId, name);
+  // Its marks go with it.
+  if (ok) await prisma.videoNote.deleteMany({ where: { rowId, video: name } });
+  return NextResponse.json({ ok });
 }

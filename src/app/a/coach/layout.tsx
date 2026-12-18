@@ -3,10 +3,12 @@ import { after } from "next/server";
 import { BottomNav } from "@/app/a/coach/BottomNav";
 import { SignIn } from "@/app/a/coach/SignIn";
 import { Swipe } from "@/app/a/coach/Swipe";
+import { RememberTimeZone } from "@/components/athlete/RememberAthlete";
 import { SettingsProvider } from "@/components/SettingsProvider";
 import { cloudPrimary } from "@/lib/cloud";
 import { loadSettings } from "@/lib/coach-settings";
 import { t } from "@/lib/i18n";
+import { clientDictionary } from "@/lib/i18n-server";
 import { phoneAthletes, phoneCoach } from "@/lib/phone-coach";
 import { flushPlanNotices } from "@/lib/push";
 import { chatSummary } from "@/lib/queries";
@@ -34,7 +36,7 @@ export default async function PhoneCoachLayout({ children }: { children: React.R
 
   if (!cloudPrimary() || !coach) {
     return (
-      <SettingsProvider settings={settings}>
+      <SettingsProvider settings={settings} i18n={await clientDictionary(settings.language)}>
         <div className="mx-auto min-h-dvh w-full max-w-[960px] px-4 pt-[max(16px,env(safe-area-inset-top))]">
           {cloudPrimary() ? <SignIn /> : <p className="mt-24 text-center text-[14px] text-muted">{t("Open this on your athlete app's address, on your phone.")}</p>}
         </div>
@@ -50,11 +52,13 @@ export default async function PhoneCoachLayout({ children }: { children: React.R
   const unread = [...chats.values()].reduce((n, c) => n + c.unread, 0);
 
   return (
-    <SettingsProvider settings={settings}>
-      <div className="mx-auto min-h-dvh w-full max-w-[960px] px-4 pb-[calc(88px+env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))]">
+    <SettingsProvider settings={settings} i18n={await clientDictionary(settings.language)}>
+      {/* The desktop panels' sheets scroll sideways in their own box when wider than the phone. */}
+      <div className="mx-auto min-h-dvh w-full max-w-[960px] px-4 pb-[calc(76px+env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] [&_table.sheet]:block [&_table.sheet]:overflow-x-auto">
         <Swipe>{children}</Swipe>
       </div>
       <BottomNav unread={unread} />
+      <RememberTimeZone />
     </SettingsProvider>
   );
 }

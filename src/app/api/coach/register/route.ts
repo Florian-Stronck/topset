@@ -1,4 +1,5 @@
 import { createSession, hashPassword, MIN_PASSWORD, normalizeUsername, sameSecret, validUsername } from "@/lib/auth";
+import { TERMS_VERSION } from "@/lib/consent";
 import { cloudPrimary } from "@/lib/cloud";
 import { allowTry, body, clearTries, fail, json, notFound, setupKey, slowDown } from "@/lib/coach-api";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   if (!cloudPrimary()) return notFound();
-  const input = await body<{ username?: string; password?: string; name?: string; code?: string }>(request, 10_000);
+  const input = await body<{ username?: string; password?: string; name?: string; code?: string; acceptTerms?: boolean }>(request, 10_000);
   const username = normalizeUsername(String(input?.username ?? ""));
   const password = String(input?.password ?? "");
   const name = String(input?.name ?? "").trim().slice(0, 80) || username;
@@ -23,9 +24,11 @@ export async function POST(request: Request) {
     return fail("Pick a username of 2 to 32 letters, digits, dots, dashes or underscores.");
   }
   if (password.length < MIN_PASSWORD) return fail(`Use at least ${MIN_PASSWORD} characters for the password.`);
-  if (await prisma.coach.findFirst({ where: { username, passwordHash: { not: null } } })) {
-    return fail("That username is taken. Pick another, or sign in if it's yours.");
-  }
+  // The coach puts athletes' health data here: the terms and the data processing agreement
+  // (GDPR Art. 28) come first, and when they were accepted is kept.
+  if (input?.acceptTerms !== true) return fail("Accept the terms and the data processing agreement to create an account.");
+  const terms = { termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION };
+  // Whether a username is taken is only said after the code checks out, so it can't be probed.
 
   const setup = serverEnv("ADMIN_SETUP_CODE");
   const hasAdmin = (await prisma.coach.count({ where: { isAdmin: true } })) > 0;
@@ -42,9 +45,9 @@ export async function POST(request: Request) {
     const admin = legacy
       ? await prisma.coach.update({
           where: { id: legacy.id },
-          data: { username, passwordHash, isAdmin: true, name: legacy.name || name },
+          data: { username, passwordHash, isAdmin: true, name: legacy.name || name, ...terms },
         })
-      : await prisma.coach.create({ data: { username, name, passwordHash, isAdmin: true } });
+      : await prisma.coach.create({ data: { username, name, passwordHash, isAdmin: true, ...terms } });
     const token = await createSession(admin.id);
     return json({ ok: true, token, coach: { id: admin.id, name: admin.name, username: admin.username, isAdmin: true } });
   }
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
 
   const coach = await prisma
     .$transaction(async (tx) => {
-      const made = await tx.coach.create({ data: { username, name, passwordHash } });
+      const made = await tx.coach.create({ data: { username, name, passwordHash, ...terms } });
       // Claimed in the same transaction: a code only ever makes one account.
       const used = await tx.invite.updateMany({
         where: { id: invite.id, usedAt: null },

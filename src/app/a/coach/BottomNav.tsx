@@ -39,23 +39,23 @@ export function BottomNav({ unread }: { unread: number }) {
   return (
     <nav
       aria-label={t("Main")}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-background pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-auto grid h-16 max-w-[960px] grid-cols-4">
+      <div className="mx-auto grid h-14 max-w-[960px] grid-cols-4">
         {ITEMS.map((item) => (
           <Link
             key={item.id}
             href={item.href}
             aria-current={item.id === on ? "page" : undefined}
-            className={`relative flex flex-col items-center justify-center gap-1 text-[11px] ${item.id === on ? "font-semibold text-accent" : "text-muted"}`}
+            className={`flex flex-col items-center justify-center gap-[3px] text-[11px] ${item.id === on ? "text-foreground" : "text-muted-2"}`}
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               {ICON[item.id]}
             </svg>
-            {t(item.label)}
-            {item.id === "chats" && unread > 0 && (
-              <span className="absolute left-1/2 top-1.5 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">{unread}</span>
-            )}
+            <span>
+              {t(item.label)}
+              {item.id === "chats" && unread > 0 && <span className="ml-1 tabular-nums text-accent">{unread}</span>}
+            </span>
           </Link>
         ))}
       </div>

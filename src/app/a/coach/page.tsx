@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { signOut } from "@/app/a/coach/actions";
-import { Heading, initials } from "@/app/a/coach/parts";
+import { Heading } from "@/app/a/coach/parts";
+import { Empty, row, td, th, title } from "@/app/a/coach/sheet";
 import { loadOverview } from "@/app/overview/data";
-import { today as calendarToday, ymdOf } from "@/lib/dates";
+import { athleteToday } from "@/lib/athlete-today";
 import { LOCALE, t } from "@/lib/i18n";
 import type { InboxItem, InboxKind } from "@/lib/inbox";
 import { phoneCoach } from "@/lib/phone-coach";
@@ -29,12 +30,13 @@ function phoneHref(item: InboxItem): string {
   return where[item.kind];
 }
 
-const CHIP: Partial<Record<InboxKind, { label: string; className: string }>> = {
-  session: { label: "Review", className: "bg-accent-soft text-accent" },
-  message: { label: "Chat", className: "bg-surface-2 text-foreground" },
-  meeting: { label: "Answer", className: "bg-warn/15 text-warn" },
-  move: { label: "Moved", className: "bg-surface-2 text-foreground" },
-  pr: { label: "PR", className: "bg-pr/15 text-pr" },
+/** Each kind's word, in its colour, at the end of its row. */
+const STATUS: Partial<Record<InboxKind, { label: string; className: string }>> = {
+  session: { label: "Review", className: "text-accent" },
+  message: { label: "Chat", className: "text-muted" },
+  meeting: { label: "Answer", className: "text-warn" },
+  move: { label: "Moved", className: "text-muted" },
+  pr: { label: "PR", className: "text-pr" },
 };
 
 /**
@@ -45,7 +47,7 @@ export default async function PhoneHome() {
   const coach = await phoneCoach();
   if (!coach) return null;
   const now = new Date();
-  const today = ymdOf(calendarToday());
+  const today = await athleteToday();
   const { athletes, targetsByBlock, linked } = await getOverview(now, coach.id);
   const chats = await chatSummary(athletes.map((a) => a.id));
   const data = await loadOverview(now, { athletes, targetsByBlock, linked, chats, coachId: coach.id });
@@ -66,81 +68,88 @@ export default async function PhoneHome() {
   const name = coach.name.split(" ")[0];
   const greeting = hour < 12 ? t("Morning, {name}", { name }) : hour < 18 ? t("Afternoon, {name}", { name }) : t("Evening, {name}", { name });
 
+  const facts = [
+    <Link key="r" href={firstReview ? phoneHref(firstReview) : "/a/coach/athletes"} className={toReview > 0 ? "text-accent" : ""}>
+      {toReview} {t("to review")}
+    </Link>,
+    <Link key="u" href="/a/coach/chats">
+      {unread} {t("unread")}
+    </Link>,
+    next ? (
+      <Link key="m" href="/a/coach/meets">
+        {next.meet!.days} {t("days to {meet}", { meet: next.meet!.name })}
+      </Link>
+    ) : null,
+  ].filter(Boolean);
+
   return (
-    <main className="flex flex-col gap-5">
-      <header className="flex items-center justify-between gap-3">
+    <main className="flex flex-col">
+      <header className="flex items-start justify-between gap-3 pb-3">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted">{now.toLocaleDateString(LOCALE[activeSettings().language], { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="truncate text-[26px] font-bold tracking-tight">{greeting}</h1>
+          <h1 className={`truncate ${title}`}>{greeting}</h1>
+          <p className="mt-1 text-[13px] text-muted">
+            {now.toLocaleDateString(LOCALE[activeSettings().language], { weekday: "long", day: "numeric", month: "long" })}.{" "}
+            {facts.map((f, i) => (
+              <span key={i}>
+                {i > 0 && ", "}
+                {f}
+              </span>
+            ))}
+          </p>
         </div>
         <form action={signOut}>
-          <button type="submit" className="h-10 rounded-xl border border-border px-3 text-[13px] text-muted">
+          <button type="submit" className="btn h-8 shrink-0 text-muted">
             {t("Sign out")}
           </button>
         </form>
       </header>
 
-      <div className="grid grid-cols-3 gap-2">
-        <Stat href={firstReview ? phoneHref(firstReview) : "/a/coach/athletes"} value={toReview} label={t("to review")} accent />
-        <Stat href="/a/coach/chats" value={unread} label={t("unread")} />
-        <Stat href="/a/coach/meets" value={next ? next.meet!.days : "—"} label={next ? t("days to {meet}", { meet: next.meet!.name }) : t("no meet")} />
-      </div>
-
-      <section className="flex flex-col gap-2">
-        <Heading>{t("NEEDS YOU")}</Heading>
-        {items.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-[14px] text-muted">{t("Nothing waiting on you.")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {items.slice(0, 12).map((item) => {
-              const chip = CHIP[item.kind];
-              return (
-                <li key={item.key}>
-                  <Link href={phoneHref(item)} className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-surface px-3.5 py-2.5 active:bg-surface-2">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-[13px] font-semibold">{initials(item.athlete)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{item.athlete}</span>
-                      <span className="line-clamp-2 text-[13px] text-muted">{item.text}</span>
-                    </span>
-                    {item.urgent ? (
-                      <span className="shrink-0 rounded-full bg-miss/15 px-2.5 py-1 text-[12px] font-semibold text-miss">{t("Today")}</span>
-                    ) : (
-                      chip && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${chip.className}`}>{t(chip.label)}</span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <Heading>{t("NEEDS YOU")}</Heading>
+      {items.length === 0 ? (
+        <Empty>{t("Nothing waiting on you.")}</Empty>
+      ) : (
+        <ul>
+          {items.slice(0, 12).map((item) => {
+            const status = item.urgent ? { label: "Today", className: "text-miss" } : STATUS[item.kind];
+            return (
+              <li key={item.key}>
+                <Link href={phoneHref(item)} className={row}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-medium">{item.athlete}</span>
+                    <span className="line-clamp-2 text-[13px] text-muted">{item.text}</span>
+                  </span>
+                  {status && <span className={`shrink-0 text-[12px] ${status.className}`}>{t(status.label)}</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {trainingToday.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <Heading>{t("TRAINING TODAY")}</Heading>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <table className="-mx-4 mt-4 w-[calc(100%+2rem)] border-collapse text-[13px]">
+          <thead>
+            <tr>
+              <th className={`${th} pl-4`}>{t("TRAINING TODAY")}</th>
+              <th className={th}>{t("Session")}</th>
+              <th className={`${th} pr-4 text-right`}>{t("Logged")}</th>
+            </tr>
+          </thead>
+          <tbody>
             {trainingToday.map((s) => (
-              <Link key={s.athlete.id} href={`/a/coach/${s.athlete.id}/training`} className="flex w-52 shrink-0 flex-col gap-1.5 rounded-2xl border border-border bg-surface p-3.5">
-                <span className="truncate text-[13px] text-muted">{s.athlete.name}</span>
-                <span className="truncate text-[15px] font-semibold">{s.label}</span>
-                <span className={`flex items-center gap-1.5 text-[12px] ${s.logged > 0 ? "text-ok" : "text-muted"}`}>
-                  <span aria-hidden className={`size-1.5 rounded-full ${s.logged > 0 ? "bg-ok" : "bg-muted-2"}`} />
-                  {s.logged > 0 ? t("{done} of {of} logged", { done: s.logged, of: s.of }) : t("not started")}
-                </span>
-              </Link>
+              <tr key={s.athlete.id}>
+                <td className={`${td} pl-4`}>
+                  <Link href={`/a/coach/${s.athlete.id}/training`} className="block">
+                    {s.athlete.name}
+                  </Link>
+                </td>
+                <td className={`${td} text-muted`}>{s.label}</td>
+                <td className={`${td} pr-4 text-right ${s.logged > 0 ? "text-ok" : "text-muted"}`}>{s.logged > 0 ? `${s.logged} / ${s.of}` : t("not started")}</td>
+              </tr>
             ))}
-          </div>
-        </section>
+          </tbody>
+        </table>
       )}
     </main>
-  );
-}
-
-function Stat({ href, value, label, accent = false }: { href: string; value: number | string; label: string; accent?: boolean }) {
-  return (
-    <Link href={href} className="flex min-w-0 flex-col gap-0.5 rounded-2xl border border-border bg-surface px-3 py-3">
-      <span className={`text-[26px] font-bold tabular-nums ${accent && value !== 0 ? "text-accent" : ""}`}>{value}</span>
-      <span className="truncate text-[12px] text-muted">{label}</span>
-    </Link>
   );
 }

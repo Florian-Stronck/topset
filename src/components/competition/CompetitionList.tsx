@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createCompetition } from "@/app/competition/list-actions";
 import type { CompetitionRow } from "@/app/competition/list-data";
@@ -169,7 +170,10 @@ export function CompetitionList({ rows, view: viewParam, today }: { rows: Compet
                 return (
                   <tr key={r.id} onClick={() => router.push(`/competition?comp=${r.id}`)} className="cursor-pointer border-t border-border hover:bg-surface-2">
                     <td className="py-3 pr-3">
-                      <div className="font-semibold">{r.name}</div>
+                      {/* The row opens on click; the link is the keyboard's way in (Tab, Enter). */}
+                      <Link href={`/competition?comp=${r.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold hover:underline focus-visible:underline">
+                        {r.name}
+                      </Link>
                       {r.venue && <div className="text-[11px] text-muted-2">{r.venue}</div>}
                     </td>
                     <td className="px-3 text-muted">{formatDate(r.date, true)}</td>

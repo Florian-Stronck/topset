@@ -1,8 +1,10 @@
 import type { Client, InStatement, InValue } from "@libsql/client";
 import { athleteChain, checkPush, ownedIdsSql, SCOPE, SCOPED_TABLES, withoutReadOnly, type PushTables } from "@/lib/coach-scope";
 import { isRole, type Role } from "@/lib/roles";
+import { deleteObject, storageConfig, type StorageConfig } from "@/lib/storage";
 import { meetingNews, type MeetingNews } from "@/lib/meetings";
 import { ATHLETE_COLUMNS, MERGED_COLUMNS, MERGED_TABLES, PULL_ONLY_TABLES, newerRows, quote, stampOf, syncedColumns, upsertSql, validMergedRow, type Row } from "@/lib/sync-plan";
+import { LOGO_STORED } from "@/lib/settings";
 
 /**
  * The Topset server's side of sync: what a signed-in coach may read, and applying what their
@@ -24,6 +26,19 @@ function toJson(v: unknown): unknown {
 async function rows(client: Client, sql: string, args: InValue[]): Promise<Row[]> {
   const rs = await client.execute({ sql, args });
   return rs.rows.map((r) => Object.fromEntries(rs.columns.map((c, i) => [c, toJson(r[i])])) as Row);
+}
+
+/** A logo still inside settings JSON, taken out and "stored" left in its place (as the coach_logo migration does). */
+export function splitLogo(json: string): { settings: string; logo?: string } {
+  try {
+    const parsed = JSON.parse(json);
+    const logo = parsed?.branding?.logo;
+    if (typeof logo !== "string" || !logo.startsWith("data:")) return { settings: json };
+    parsed.branding.logo = LOGO_STORED;
+    return { settings: JSON.stringify(parsed), logo };
+  } catch {
+    return { settings: json };
+  }
 }
 
 /** A table's columns only change with a deploy, which starts a fresh process. */
@@ -281,7 +296,8 @@ export function pushNews(): PushNews {
  * a session reviewed or locking a week changes nothing the athlete sees.
  */
 const PLAN_TABLES: Record<string, readonly string[]> = {
-  Program: [],
+  // Archiving a program only tidies the coach's lists.
+  Program: ["archivedAt"],
   Block: [],
   Week: ["locked"],
   Day: ["reviewedAt"],
@@ -492,6 +508,18 @@ export async function applyPush(
 
   const stmts: InStatement[] = [];
 
+  // An athlete deleted on the desktop: their videos and check-in photos in storage go too,
+  // read now while the rows still say where they are (the sweep below takes the rows).
+  const goneAthletes = tables.Athlete?.remove ?? [];
+  const goneFiles: string[] = [];
+  for (let i = 0; i < goneAthletes.length; i += 500) {
+    const chunk = goneAthletes.slice(i, i + 500);
+    for (const table of ["AthleteVideo", "CheckinPhoto"]) {
+      const rs = await rows(client, `SELECT "storageKey" FROM ${quote(table)} WHERE "athleteId" IN (${chunk.map(() => "?").join(", ")})`, chunk);
+      goneFiles.push(...rs.map((r) => String(r.storageKey)));
+    }
+  }
+
   // Children before parents on the way out.
   for (const { table } of [...SCOPE].reverse()) {
     const remove = tables[table]?.remove ?? [];
@@ -514,10 +542,14 @@ export async function applyPush(
 
     if (table === "Coach") {
       // A coach can rename themselves and change their settings; login details stay put.
+      // The logo comes only when it changed (see `push` in sync.ts), or, from an app older
+      // than its own column, inside the settings: taken out of them here.
       const row = upsert[0];
+      const { settings, logo } = splitLogo(String(row.settings ?? "{}"));
+      const given = "logo" in row ? (row.logo as string | null) : logo;
       stmts.push({
-        sql: `UPDATE "Coach" SET "name" = ?, "settings" = ? WHERE "id" = ?`,
-        args: [String(row.name ?? ""), String(row.settings ?? "{}"), coachId],
+        sql: `UPDATE "Coach" SET "name" = ?, "settings" = ?${given === undefined ? "" : `, "logo" = ?`} WHERE "id" = ?`,
+        args: [String(row.name ?? ""), settings, ...(given === undefined ? [] : [given]), coachId],
       });
       continue;
     }
@@ -694,10 +726,19 @@ export async function applyPush(
       if (!parent) continue;
       stmts.push(`DELETE FROM ${quote(table)} WHERE ${quote(parent.column)} NOT IN (SELECT "id" FROM ${quote(parent.table)})`);
     }
-    for (const table of ["AthleteShare", "ShareCode"]) stmts.push(`DELETE FROM ${quote(table)} WHERE "athleteId" NOT IN (SELECT "id" FROM "Athlete")`);
+    // Shares, and what the server keeps for an athlete's phones: their push subscriptions
+    // and pending plan notices. A plan change about no athlete (a competition) stays.
+    for (const table of ["AthleteShare", "ShareCode", "PushSubscription", "PlanNotice", "PlanChange"]) {
+      stmts.push(`DELETE FROM ${quote(table)} WHERE "athleteId" NOT IN (SELECT "id" FROM "Athlete")`);
+    }
   }
 
   await client.migrate(stmts);
+  const storage = goneFiles.length > 0 ? storageConfig() : null;
+  // ponytail: a file storage won't delete now is left to the bucket's 90-day rule, as in deleteCoach.
+  if (storage) {
+    for (let i = 0; i < goneFiles.length; i += 10) await Promise.allSettled(goneFiles.slice(i, i + 10).map((key) => deleteObject(storage, key)));
+  }
   news.notes.push(...notes);
   news.meetings.push(...meetings);
   for (const [table, ids] of plan.upserted) for (const id of await athletesOf(client, table, ids)) plans.add(id);
@@ -711,7 +752,13 @@ export async function applyPush(
  * own: athletes others shared with them stay, and only the shares go. One transaction,
  * children first; the ids are picked while the parents they're found through still exist.
  */
-export async function deleteCoach(client: Client, coachId: string): Promise<void> {
+export async function deleteCoach(client: Client, coachId: string, storage: StorageConfig | null = storageConfig()): Promise<void> {
+  // Their athletes' videos and check-in photos, read while the rows still say where they are.
+  const keys: string[] = [];
+  for (const table of ["AthleteVideo", "CheckinPhoto"]) {
+    const rs = await client.execute({ sql: `SELECT "storageKey" FROM ${quote(table)} WHERE "id" IN (${ownedIdsSql(table)})`, args: [coachId] });
+    keys.push(...rs.rows.map((r) => String(r.storageKey)));
+  }
   const stmts: InStatement[] = [
     // Before the athletes go, while they still say whose phones these are.
     {
@@ -726,6 +773,13 @@ export async function deleteCoach(client: Client, coachId: string): Promise<void
   stmts.push({ sql: `DELETE FROM "CoachSession" WHERE "coachId" = ?`, args: [coachId] });
   stmts.push({ sql: `DELETE FROM "AthleteShare" WHERE "coachId" = ? OR "athleteId" NOT IN (SELECT "id" FROM "Athlete")`, args: [coachId] });
   stmts.push({ sql: `DELETE FROM "ShareCode" WHERE "athleteId" NOT IN (SELECT "id" FROM "Athlete")`, args: [] });
+  for (const table of ["PlanChange", "PlanNotice"]) {
+    stmts.push({ sql: `DELETE FROM ${quote(table)} WHERE "coachId" = ? OR "athleteId" NOT IN (SELECT "id" FROM "Athlete")`, args: [coachId] });
+  }
   stmts.push({ sql: `DELETE FROM "Coach" WHERE "id" = ?`, args: [coachId] });
   await client.migrate(stmts);
+  // ponytail: a file storage won't delete now is left to the bucket's 90-day rule; the rows are gone, so the cron can't retry it.
+  if (storage) {
+    for (let i = 0; i < keys.length; i += 10) await Promise.allSettled(keys.slice(i, i + 10).map((key) => deleteObject(storage, key)));
+  }
 }

@@ -1,3 +1,4 @@
+import { pickAthlete } from "@/lib/last-athlete";
 import { redirect } from "next/navigation";
 import { canEdit } from "@/lib/share";
 import { MeetPlanner } from "@/components/MeetPlanner";
@@ -45,7 +46,7 @@ export default async function CompetitionPage({
     return shell(<CompetitionList rows={rows} view={params.view} today={new Date().toISOString()} />);
   }
 
-  const athlete = coach.athletes.find((a) => a.id === params.athlete) ?? coach.athletes[0];
+  const athlete = await pickAthlete(coach.athletes, params.athlete);
   const tab: CompetitionTab = COMPETITION_TABS.includes(params.tab as CompetitionTab) ? (params.tab as CompetitionTab) : "attempts";
   const planner = await plannerData(athlete, params.meet, tab);
 

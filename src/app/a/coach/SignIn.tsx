@@ -8,8 +8,8 @@ import { t } from "@/lib/i18n";
 // The server's MIN_PASSWORD; `auth.ts` is server-only, so the number is written out here.
 const MIN_PASSWORD = 8;
 
-const input = "h-11 rounded-xl border border-border bg-surface px-3 text-[15px] outline-none focus:border-accent";
-const primary = "h-11 rounded-xl bg-accent text-[15px] font-medium text-white disabled:opacity-60";
+const input = "h-11 rounded border border-border bg-background px-2.5 text-[15px] outline-none focus:border-accent";
+const primary = "h-11 rounded bg-accent text-[14px] font-medium text-white disabled:opacity-60";
 
 /** Username and password, or — behind "Forgot password?" — a reset code and a new password. */
 export function SignIn() {
@@ -21,7 +21,7 @@ export function SignIn() {
   if (forgot) {
     return (
       <form action={resetAction} className="mx-auto mt-16 flex max-w-[340px] flex-col gap-3">
-        <h1 className="text-[22px] font-semibold tracking-tight">{t("Forgot password?")}</h1>
+        <h1 className="text-[20px] font-semibold tracking-tight">{t("Forgot password?")}</h1>
         <p className="text-[13px] text-muted">
           {t("Ask your admin for a reset code. If you're the admin, it's the server's setup code, kept in the hosting settings.")}
         </p>
@@ -43,7 +43,7 @@ export function SignIn() {
 
   return (
     <form action={action} className="mx-auto mt-16 flex max-w-[340px] flex-col gap-3">
-      <h1 className="text-[22px] font-semibold tracking-tight">{t("Topset Coach")}</h1>
+      <h1 className="text-[20px] font-semibold tracking-tight">{t("Topset Coach")}</h1>
       <p className="text-[13px] text-muted">{t("Sign in with your Topset account to review, write and chat from your phone.")}</p>
       <input type="hidden" name="next" value={next} />
       <input name="username" defaultValue={error?.username} autoComplete="username" autoCapitalize="none" required placeholder={t("Username")} aria-label={t("Username")} className={input} />
@@ -55,6 +55,11 @@ export function SignIn() {
       <button type="button" onClick={() => setForgot(true)} className="h-11 text-[14px] text-muted">
         {t("Forgot password?")}
       </button>
+      <p className="text-center text-[12px] text-muted-2">
+        <a href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-4">{t("Privacy notice")}</a>
+        {" · "}
+        <a href="/terms" target="_blank" rel="noopener" className="underline underline-offset-4">{t("Terms")}</a>
+      </p>
     </form>
   );
 }

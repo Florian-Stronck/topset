@@ -53,6 +53,7 @@ export async function getProgramsForAthlete(athleteId: string) {
     select: {
       id: true,
       name: true,
+      archivedAt: true,
       phases: { orderBy: { order: "asc" }, select: PHASE_SUMMARY },
     },
   });
@@ -84,7 +85,8 @@ export async function getWorkspace(athleteId: string, programId?: string, phaseI
   const program =
     programs.find((p) => p.id === programId) ??
     programs.find((p) => p.phases.some((phase) => phase.id === phaseId)) ??
-    programs.find((p) => p.id === owner) ??
+    programs.find((p) => p.id === owner && !p.archivedAt) ??
+    programs.find((p) => !p.archivedAt) ??
     programs[0] ??
     null;
 

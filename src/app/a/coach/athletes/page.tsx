@@ -1,5 +1,5 @@
 import { AthleteList, type AthleteRow } from "@/app/a/coach/athletes/AthleteList";
-import { initials } from "@/app/a/coach/parts";
+import { title } from "@/app/a/coach/sheet";
 import { today as calendarToday, ymdOf } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { currentBlock, startOfDay } from "@/lib/overview";
@@ -27,7 +27,6 @@ export default async function PhoneAthletes() {
     return {
       id: a.id,
       name: a.name,
-      initials: initials(a.name),
       program: block ? `${block.name} · ${block.phase}` : t("No program yet"),
       unread: chats.get(a.id)?.unread ?? 0,
       meetDays: meet ? daysBetween(today, ymdOf(meet.date)) : null,
@@ -39,7 +38,7 @@ export default async function PhoneAthletes() {
 
   return (
     <main className="flex flex-col gap-4">
-      <h1 className="text-[26px] font-bold tracking-tight">{t("Athletes")}</h1>
+      <h1 className={title}>{t("Athletes")}</h1>
       <AthleteList rows={rows} />
     </main>
   );

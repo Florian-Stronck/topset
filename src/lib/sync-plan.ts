@@ -47,6 +47,8 @@ export const MERGED_COLUMNS: Record<string, readonly string[]> = {
   Injury: ["id", "athleteId", "area", "side", "day", "endDay", "severity", "note", "source", "createdAt", "updatedAt", "deletedAt"],
   // The coach writes a meet's checklist; the athlete ticks their own things on it.
   MeetTask: ["id", "athleteId", "meetId", "day", "text", "owner", "done", "doneBy", "order", "createdAt", "updatedAt", "deletedAt"],
+  // The athlete's consent to their health data: only the athlete app writes it.
+  AthleteConsent: ["id", "athleteId", "day", "version", "guardian", "createdAt", "updatedAt", "deletedAt"],
   // Videos the athlete sent: only the athlete app writes them, so they only ever come down.
   AthleteVideo: [
     "id",
@@ -71,7 +73,7 @@ export const MERGED_TABLES = new Set(Object.keys(MERGED_COLUMNS));
  * Merged tables a desktop app may never send up. A video row names where its file is in
  * storage; one written by a desktop app could point at anyone's file.
  */
-export const PULL_ONLY_TABLES = new Set(["AthleteVideo", "CheckinPhoto"]);
+export const PULL_ONLY_TABLES = new Set(["AthleteVideo", "CheckinPhoto", "AthleteConsent"]);
 
 const plainValue = (v: unknown) => v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean";
 
@@ -138,7 +140,7 @@ export const SERVER_TABLES = new Set(["CoachSession", "Invite", "PushSubscriptio
 /** A desktop app's own sync bookkeeping (see `sync.ts`). */
 export const LOCAL_TABLES = new Set(["SyncSent", "SyncMeta"]);
 export const SERVER_COLUMNS: Record<string, readonly string[]> = {
-  Coach: ["username", "passwordHash", "isAdmin", "athleteVersion", "disabledAt", "resetCodeHash", "resetExpiresAt"],
+  Coach: ["username", "passwordHash", "isAdmin", "athleteVersion", "disabledAt", "resetCodeHash", "resetExpiresAt", "termsAcceptedAt", "termsVersion"],
 };
 
 /** Never synced: Prisma's own ledger, SQLite's internals, and the server's own tables. */

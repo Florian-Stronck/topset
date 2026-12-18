@@ -17,6 +17,11 @@ Registered in a project's `.mcp.json`:
 `TOPSET_DB` overrides the database (default `%APPDATA%\topset\topset.db`). It needs
 `better-sqlite3`, already a dependency: run it from a checkout with `node_modules`.
 
+**Data protection.** What a tool returns, athletes' health data included (bodyweight, injuries,
+check-ins), goes to the AI provider your MCP client uses (for Claude Code: Anthropic, a US company).
+As the coach you are the controller of that data: only connect it if your athletes' consent and your
+agreement with that provider cover it.
+
 ## Read tools
 
 | Tool | What it returns |

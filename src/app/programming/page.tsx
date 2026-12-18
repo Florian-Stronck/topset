@@ -1,3 +1,4 @@
+import { pickAthlete } from "@/lib/last-athlete";
 import { redirect } from "next/navigation";
 import { canEdit } from "@/lib/share";
 import { today as calendarToday, ymdOf } from "@/lib/dates";
@@ -33,7 +34,7 @@ export default async function ProgrammingPage({
   const coach = await getCoach();
   if (coach.athletes.length === 0) redirect("/athletes");
 
-  const athlete = coach.athletes.find((a) => a.id === params.athlete) ?? coach.athletes[0];
+  const athlete = await pickAthlete(coach.athletes, params.athlete);
 
   const { programs, program, phase } = await getWorkspace(athlete.id, params.program, params.phase);
   // Pin what opened in the link, so a refresh after switching the active program stays on it.

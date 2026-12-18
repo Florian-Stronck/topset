@@ -3,7 +3,7 @@
 import { Select } from "@/components/Select";
 import { useEffect, useMemo, useState } from "react";
 import { Segmented } from "@/components/charts/charts";
-import { ChartView } from "@/components/tracking/ChartBoard";
+import { ChartView } from "@/components/tracking/ChartView";
 import { newId, normalize, type Preset } from "@/lib/chart-library";
 import { t } from "@/lib/i18n";
 import { AGGS, METRIC_GROUPS, PALETTE, type Agg, type Metrics } from "@/lib/metrics";

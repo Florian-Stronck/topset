@@ -3,6 +3,7 @@ import { athletePage } from "@/app/a/coach/[athleteId]/athlete";
 import { PhoneActions } from "@/app/a/coach/PhoneActions";
 import { PhoneAttempts } from "@/app/a/coach/PhoneAttempts";
 import { Segmented } from "@/app/a/coach/parts";
+import { tab as tabClass, tabRow } from "@/app/a/coach/sheet";
 import { plannerData } from "@/app/competition/data";
 import { MeetPlanner } from "@/components/MeetPlanner";
 import { COMPETITION_TABS, daysUntil, type CompetitionTab } from "@/lib/competition";
@@ -48,7 +49,7 @@ export default async function MeetPage({
           </div>
         )}
         {/* The planner locks itself for a share, so another meet can still be picked. */}
-        <div className="-mx-6 -mt-3">
+        <div className="-mx-4 -mt-3">
           <MeetPlanner athlete={athlete} {...data} readOnly={readOnly} />
         </div>
       </PhoneActions>
@@ -64,22 +65,16 @@ export default async function MeetPage({
           options={COMPETITION_TABS.map((id) => ({ href: href({ tab: id }), label: t(id === "attempts" ? "Attempts" : id === "road" ? "Road" : "History"), on: id === tab }))}
         />
         {data.meets.length > 1 && (
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
+          <nav aria-label={t("Meets")} className={tabRow}>
             {data.meets.map((m) => (
-              <Link
-                key={m.id}
-                href={href({ meet: m.id })}
-                scroll={false}
-                aria-current={m.id === data.meet!.id ? "page" : undefined}
-                className={`flex h-8 shrink-0 items-center rounded-full border px-3 text-[12px] ${m.id === data.meet!.id ? "border-accent text-accent" : "border-border text-muted"}`}
-              >
+              <Link key={m.id} href={href({ meet: m.id })} scroll={false} aria-current={m.id === data.meet!.id ? "page" : undefined} className={tabClass(m.id === data.meet!.id)}>
                 {m.name}
                 {daysUntil(m.date, now) >= 0 && ` · ${daysUntil(m.date, now)} d`}
               </Link>
             ))}
-          </div>
+          </nav>
         )}
-        <h2 className="text-[20px] font-bold">{data.meet.name}</h2>
+        <h2 className="text-[16px] font-semibold">{data.meet.name}</h2>
         <PhoneAttempts key={data.meet.id} athlete={athlete} meet={data.meet} readOnly={readOnly} />
       </div>
     </PhoneActions>

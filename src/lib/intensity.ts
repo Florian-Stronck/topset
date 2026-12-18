@@ -193,6 +193,9 @@ export function estimate1RM(
   return roundToIncrement(rtf === 1 ? weight : e1rm, unit);
 }
 
+/** To one decimal: 82.46 → 82.5. */
+export const round1 = (n: number) => Math.round(n * 10) / 10;
+
 export function roundToIncrement(weight: number, unit: Unit): number {
   const { roundKg, roundLb } = activeSettings();
   const inc = unit === "LB" ? roundLb : roundKg;

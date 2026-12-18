@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
-  deleteProgram,
   importProgram,
   updateBlock,
   updateBlockMaxes,
@@ -13,7 +12,7 @@ import {
 import { NumberInput, TextInput } from "@/components/cells";
 import { Confirm } from "@/components/Confirm";
 import { useHistory } from "@/components/history";
-import { closeGapUndoable, deletePhaseUndoable } from "@/components/Topbar";
+import { archiveProgramUndoable, closeGapUndoable, DeleteProgramConfirm, deleteProgramUndoable, deletePhaseUndoable } from "@/components/program-steps";
 import { describeGap, phaseGaps } from "@/lib/dates";
 import type { PhaseSummary, ProgramSummary } from "@/lib/queries";
 import type { AthleteData } from "@/lib/types";
@@ -59,6 +58,7 @@ export function ProgramSettings({
 }) {
   const router = useRouter();
   const tracked = useTracked();
+  const history = useHistory();
   const weeks = program.phases.reduce((n, p) => n + p.weeks.length, 0);
 
   return (
@@ -95,16 +95,37 @@ export function ProgramSettings({
         <ImportButton athleteId={athlete.id} className="flex-1" />
       </div>
 
-      <div className="mt-4 flex items-center border-t border-border pt-3">
-        <Confirm
-          label="Delete the program"
-          question={t(program.phases.length === 1 ? "Delete “{name}” and its phase?" : "Delete “{name}” and all {n} phases?", { name: program.name, n: program.phases.length })}
-          onConfirm={async () => {
-            await deleteProgram(program.id);
-            onClose();
-            router.push(`/programming?athlete=${athlete.id}`);
-          }}
-        />
+      <div className="mt-4 flex items-center gap-2 border-t border-border pt-3">
+        {/* Archiving keeps everything; deleting for good is only offered once it is archived. */}
+        <button
+          type="button"
+          onClick={() =>
+            archiveProgramUndoable(history, program.id, !program.archivedAt, () => {
+              onClose();
+              router.refresh();
+            })
+          }
+          title={program.archivedAt ? undefined : t("Leaves the program lists; its sessions and logs stay in Tracking")}
+          className="rounded border border-border px-2.5 py-1.5 text-[11px] text-muted hover:border-accent hover:text-accent"
+        >
+          {program.archivedAt ? t("Unarchive") : t("Archive the program")}
+        </button>
+        {program.archivedAt && (
+          <DeleteProgramConfirm
+            program={program}
+            onConfirm={() =>
+              deleteProgramUndoable(
+                history,
+                program.id,
+                () => {
+                  onClose();
+                  router.push(`/programming?athlete=${athlete.id}`);
+                },
+                () => router.push(`/programming?athlete=${athlete.id}&phase=${phase.id}`),
+              )
+            }
+          />
+        )}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fresh, useCommands, type Command } from "@/lib/commands";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 import { togglePref, usePref } from "@/lib/prefs";
-import { LAST_SCREEN_COOKIE } from "@/lib/athlete-cookies";
+import { LAST_ATHLETE_COOKIE, LAST_SCREEN_COOKIE } from "@/lib/athlete-cookies";
 import { NewAthleteButton } from "@/components/Roster";
 import { startTutorial, Tutorial } from "@/components/Tutorial";
 import { plural, t } from "@/lib/i18n";
@@ -193,6 +193,10 @@ export function Sidebar({
     if (section === "settings") return;
     document.cookie = `${LAST_SCREEN_COOKIE}=${encodeURIComponent(location.pathname + location.search)}; path=/; max-age=31536000; samesite=lax`;
   });
+  // Whose screens these are, so Tracking or Programming opened without one stays on them.
+  useEffect(() => {
+    if (activeAthleteId) document.cookie = `${LAST_ATHLETE_COOKIE}=${activeAthleteId}; path=/; max-age=31536000; samesite=lax`;
+  }, [activeAthleteId]);
 
   // A per-computer pref: the server renders it open, and the browser corrects that
   // once it has read how it was left.

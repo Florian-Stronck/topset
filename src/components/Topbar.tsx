@@ -3,30 +3,32 @@
 import { Select } from "@/components/Select";
 import { useRouter } from "next/navigation";
 import { Fragment, useRef, useState, useTransition } from "react";
-import { copyProgram, updateAthleteProfile } from "@/app/athletes/actions";
-import {
-  addPhase,
-  closePhaseGap,
-  createProgram,
-  deleteBlock,
-  deleteProgram,
-  pastePhase,
-  restoreBlock,
-  setPhaseStarts,
-  unpastePhase,
-} from "@/app/programming/actions";
+import { copyProgram } from "@/app/athletes/actions";
+import { createProgram } from "@/app/programming/actions";
 import { useContextMenu, type MenuItem } from "@/components/ContextMenu";
-import { useHistory, type History } from "@/components/history";
+import { useHistory } from "@/components/history";
 import { setPref, usePref } from "@/lib/prefs";
 import { formKeys } from "@/components/cells";
 import { Confirm } from "@/components/Confirm";
 import { Popover } from "@/components/Popover";
 import { PhaseSettings, ProgramSettings } from "@/components/ProgramSettings";
+import {
+  addPhaseUndoable,
+  archiveProgramUndoable,
+  closeGapUndoable,
+  DeleteProgramConfirm,
+  deletePhaseUndoable,
+  deleteProgramUndoable,
+  moveProgramUndoable,
+  pastePhaseUndoable,
+  programOverlap,
+  setActiveProgramUndoable,
+} from "@/components/program-steps";
 import { GridTools } from "@/components/ProgrammingGrid";
-import { describeGap, formatDate, overlapsSettled, overlapWinner, phaseGaps, programOverlaps, programStatus, snapStart, today, weekdayOf, ymdOf, type ProgramOverlap } from "@/lib/dates";
+import { describeGap, formatDate, overlapsSettled, overlapWinner, phaseGaps, programStatus, snapStart, today, weekdayOf, ymdOf, type ProgramOverlap } from "@/lib/dates";
 import { addDays, programOn } from "@/lib/schedule";
 import { ProgramStatusBadge } from "@/components/ProgramStatusBadge";
-import { activeSettings, phaseName, type ExportKind } from "@/lib/settings";
+import { activeSettings, type ExportKind } from "@/lib/settings";
 import { useSettings } from "@/components/SettingsProvider";
 import { WEEKDAYS } from "@/lib/types";
 import { ICON } from "@/components/Sidebar";
@@ -34,7 +36,7 @@ import type { MeetSummary } from "@/lib/competition";
 import { SHELL_MAX_WIDTH } from "@/lib/layout";
 import type { PhaseSummary, ProgramSummary } from "@/lib/queries";
 import type { AthleteData } from "@/lib/types";
-import { t } from "@/lib/i18n";
+import { phaseName, t } from "@/lib/i18n";
 import { tutorialDid } from "@/components/Tutorial";
 
 /** Panels the palette can open from a keystroke as well as a click. */
@@ -48,118 +50,8 @@ function phaseHref(athleteId: string, phaseId: string) {
   return `/programming?athlete=${athleteId}&phase=${phaseId}`;
 }
 
-/*
- * Phase edits as undoable steps — the topbar, the settings and the palette all make them.
- * `open` shows a phase; each step lands back on the phase it is about.
- */
-
-/** Adds a phase at the end of the program and opens it; undo goes back to `back`. */
-export async function addPhaseUndoable(history: History, programId: string, open: (id: string) => void, back: string) {
-  let id = await addPhase(programId);
-  open(id);
-  history.push({
-    label: "add phase",
-    undo: async () => {
-      await deleteBlock(id);
-      open(back);
-    },
-    redo: async () => {
-      id = await addPhase(programId);
-      open(id);
-    },
-  });
-}
-
-/** Deletes a phase, all of it kept for the undo; `after` moves off it once it is gone. */
-export async function deletePhaseUndoable(
-  history: History,
-  phaseId: string,
-  open: (id: string) => void,
-  after: () => void,
-) {
-  let snapshot = await deleteBlock(phaseId);
-  after();
-  if (!snapshot) return;
-  history.push({
-    label: "delete phase",
-    undo: async () => {
-      if (snapshot) await restoreBlock(snapshot);
-      open(phaseId);
-    },
-    redo: async () => {
-      snapshot = await deleteBlock(phaseId);
-      after();
-    },
-  });
-}
-
-/** Closes the break or overlap before a phase; undo puts every moved phase back. */
-export async function closeGapUndoable(history: History, phaseId: string) {
-  let before = await closePhaseGap(phaseId);
-  if (before.length === 0) return;
-  history.push({
-    label: "close gap",
-    undo: () => setPhaseStarts(before),
-    redo: async () => {
-      before = await closePhaseGap(phaseId);
-    },
-  });
-}
-
-/** Pastes a copy of `sourceId` after `afterId` (the end when undefined) and opens it. */
-/** Makes `programId` the one trained where the athlete's programs overlap; undo puts the old pick back. */
-export async function setActiveProgramUndoable(history: History, athlete: AthleteData, programId: string) {
-  const was = athlete.activeProgramId ?? null;
-  const run = () => updateAthleteProfile(athlete.id, { activeProgramId: programId });
-  await run();
-  history.push({ label: "active program", undo: () => updateAthleteProfile(athlete.id, { activeProgramId: was }), redo: run });
-}
-
-/** The athlete's programs that overlap from today on, pair by pair, and which one is picked to train, if any. */
-export function programOverlap(programs: ProgramSummary[], athlete: AthleteData) {
-  const pairs = programOverlaps(
-    programs.map((p) => ({ id: p.id, phases: p.phases.map((x) => ({ startDate: x.startDate, weeks: x.weeks.length })) })),
-    today(),
-  );
-  const overlapping = new Set(pairs.flatMap((o) => [o.earlier, o.later]));
-  const chosen = athlete.activeProgramId && overlapping.has(athlete.activeProgramId) ? athlete.activeProgramId : null;
-  return { pairs, overlapping, chosen };
-}
-
-/** Moves every phase of a program by `days`, keeping their spacing; undo puts them back. */
-export async function moveProgramUndoable(history: History, program: ProgramSummary, days: number) {
-  const before = program.phases.map((p) => ({ id: p.id, startDate: new Date(p.startDate) }));
-  const after = before.map((p) => ({ id: p.id, startDate: new Date(p.startDate.getTime() + days * 24 * 60 * 60 * 1000) }));
-  await setPhaseStarts(after);
-  history.push({ label: "move program", undo: () => setPhaseStarts(before), redo: () => setPhaseStarts(after) });
-}
-
-export async function pastePhaseUndoable(
-  history: History,
-  programId: string,
-  open: (id: string) => void,
-  sourceId: string,
-  afterId: string | undefined,
-  back: string,
-  label: string,
-) {
-  let id = await pastePhase(sourceId, programId, afterId);
-  open(id);
-  history.push({
-    label,
-    undo: async () => {
-      await unpastePhase(id);
-      open(back);
-    },
-    redo: async () => {
-      id = await pastePhase(sourceId, programId, afterId);
-      open(id);
-    },
-  });
-}
-
 export function Topbar({
-  programs,
+  programs: allPrograms,
   program,
   phase,
   athlete,
@@ -199,6 +91,10 @@ export function Topbar({
   const [addingPhase, setAddingPhase] = useState(false);
   const [deletingPhaseId, setDeletingPhaseId] = useState<string | null>(null);
   const gaps = phaseGaps(program.phases);
+  // Archived programs keep everything but leave the lists; they fold out on request.
+  const archived = allPrograms.filter((p) => p.archivedAt);
+  const programs = allPrograms.filter((p) => !p.archivedAt);
+  const [showArchived, setShowArchived] = useState(false);
   const { pairs, overlapping, chosen } = programOverlap(programs, athlete);
   // Only one program trains at a time: which wins the overlap, and where each one is today.
   const winner = overlapWinner(
@@ -252,15 +148,31 @@ export function Topbar({
         ? [{ label: t("Make {name} the active program", { name: p.name }), onSelect: () => void setActiveProgramUndoable(history, athlete, p.id) }]
         : []),
       "divider",
-      {
-        label: t("Delete {name}…", { name: p.name }),
-        danger: true,
-        onSelect: () => {
-          setProgramsOpen(false);
-          setDeletingProgramId(p.id);
-        },
-      },
+      ...(p.archivedAt
+        ? [
+            { label: t("Unarchive {name}", { name: p.name }), onSelect: () => void archive(p, false) },
+            {
+              label: t("Delete {name} for good…", { name: p.name }),
+              danger: true,
+              onSelect: () => {
+                setProgramsOpen(false);
+                setDeletingProgramId(p.id);
+              },
+            },
+          ]
+        : [{ label: t("Archive {name}", { name: p.name }), onSelect: () => void archive(p, true) }]),
     ]);
+  }
+
+  /** Archives a program or brings it back; off the open one when it leaves the list. */
+  async function archive(p: ProgramSummary, on: boolean) {
+    setProgramsOpen(false);
+    const current = p.id === program.id;
+    const next = programs.find((x) => x.id !== p.id && x.phases[0]);
+    await archiveProgramUndoable(history, p.id, on, () => {
+      if (!on || !current) router.refresh();
+      else router.push(next ? phaseHref(athlete.id, next.phases[0].id) : `/programming?athlete=${athlete.id}`);
+    });
   }
 
   function menuFor(e: React.MouseEvent, p: PhaseSummary) {
@@ -339,6 +251,16 @@ export function Topbar({
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </button>
+            {program.archivedAt && (
+              <button
+                type="button"
+                onClick={() => void archive(program, false)}
+                title={t("Unarchive")}
+                className="mr-1 shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-muted-2 hover:border-accent hover:text-accent"
+              >
+                {t("Archived")}
+              </button>
+            )}
             <span className="text-muted-2">/</span>
             <button
               ref={phaseButtonRef}
@@ -422,6 +344,37 @@ export function Topbar({
                 );
               })}
             </div>
+            {archived.length > 0 && (
+              <div className="mt-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowArchived((v) => !v)}
+                  aria-expanded={showArchived}
+                  className="px-2 text-[11px] text-muted-2 hover:text-foreground"
+                >
+                  {showArchived ? "▾" : "▸"} {t("Archived ({n})", { n: archived.length })}
+                </button>
+                {showArchived &&
+                  archived.map((p) => (
+                    <div
+                      key={p.id}
+                      onContextMenu={(e) => programMenuFor(e, p)}
+                      className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-[12px] text-muted ${p.id === program.id ? "bg-surface-3" : "hover:bg-surface-2"}`}
+                    >
+                      <button type="button" onClick={() => openProgram(p)} className="min-w-0 flex-1 truncate text-left">
+                        {p.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void archive(p, false)}
+                        className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-accent hover:text-accent"
+                      >
+                        {t("Unarchive")}
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            )}
             <div className="mt-2 flex items-center gap-1.5 border-t border-border pt-2">
               <button
                 type="button"
@@ -571,24 +524,30 @@ export function Topbar({
           </Popover>
 
           {deletingProgramId && (() => {
-            const p = programs.find((x) => x.id === deletingProgramId);
+            const p = allPrograms.find((x) => x.id === deletingProgramId);
             if (!p) return null;
             return (
               <Popover open onClose={() => setDeletingProgramId(null)} anchorRef={programButtonRef} width={260}>
-                <Confirm
-                  label="Delete the program"
-                  question={t(p.phases.length === 1 ? "Delete “{name}” and its phase?" : "Delete “{name}” and all {n} phases?", { name: p.name, n: p.phases.length })}
+                <DeleteProgramConfirm
+                  program={p}
                   initiallyConfirming
                   onConfirm={async () => {
-                    await deleteProgram(p.id);
-                    setDeletingProgramId(null);
+                    const current = p.id === program.id;
                     // Off the deleted one: the next program the athlete has, or none.
                     const next = programs.find((x) => x.id !== p.id && x.phases[0]);
-                    if (p.id !== program.id) router.refresh();
-                    else {
-                      onView("phase");
-                      router.push(next ? phaseHref(athlete.id, next.phases[0].id) : `/programming?athlete=${athlete.id}`);
-                    }
+                    await deleteProgramUndoable(
+                      history,
+                      p.id,
+                      () => {
+                        setDeletingProgramId(null);
+                        if (!current) router.refresh();
+                        else {
+                          onView("phase");
+                          router.push(next ? phaseHref(athlete.id, next.phases[0].id) : `/programming?athlete=${athlete.id}`);
+                        }
+                      },
+                      () => (current && p.phases[0] ? router.push(phaseHref(athlete.id, p.phases[0].id)) : router.refresh()),
+                    );
                   }}
                 />
               </Popover>

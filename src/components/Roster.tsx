@@ -13,7 +13,7 @@ import { EnterShareCode } from "@/components/AthleteShares";
 import { ROLE_LABEL } from "@/lib/roles";
 import { canEdit, type AthleteShareInfo } from "@/lib/share";
 import { formKeys, NumberInput, TextInput } from "@/components/cells";
-import { parseRpeTable, parseVariationPcts } from "@/lib/intensity";
+import { parseRpeTable, parseVariationPcts, round1 } from "@/lib/intensity";
 import { RpeChartEditor } from "@/components/RpeChartEditor";
 import type { CheckinStatus } from "@/lib/overview";
 import { library } from "@/lib/exercises";
@@ -35,6 +35,8 @@ import { setRack } from "@/app/competition/actions";
 export type RosterEntry = AthleteData & {
   /** Whether a check-in link is out. The link itself is only fetched when asked for. */
   hasLink: boolean;
+  /** The athlete's consent to their health data, given in the athlete app (GDPR Art. 9). */
+  consent: { since: string; guardian: boolean } | null;
   /** Whether a read-only Tracking link for a second coach is out. */
   /** How recently they checked in, by the Overview's rule. */
   checkin: CheckinStatus;
@@ -82,7 +84,6 @@ const TABS: { id: AthleteTab; label: string }[] = [
   { id: "app", label: "Athlete app" },
 ];
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export function Roster({
   athletes,
@@ -190,6 +191,17 @@ export function Roster({
             keywords: "qr phone mobile coach review chat",
             kind: "athlete",
             run: () => router.push(fresh(`/athletes?phone=${a.id}`)),
+          },
+          {
+            id: `roster-data-${a.id}`,
+            group: "Export",
+            title: t("Export all data for {name} (.json)", { name: a.name }),
+            keywords: "gdpr dsgvo privacy access request download personal data",
+            run: () => {
+              const link = document.createElement("a");
+              link.href = `/api/athlete-data?athleteId=${a.id}`;
+              link.click();
+            },
           },
           ...(latest?.firstPhaseId
             ? [
@@ -598,11 +610,21 @@ function AthleteCard({ athlete }: { athlete: RosterEntry }) {
           </div>
         </div>
 
-        {own && (
-          <footer className="text-[12px]">
-            <DeleteAthleteButton athlete={athlete} />
-          </footer>
-        )}
+        <footer className="flex flex-wrap items-center gap-4 text-[12px]">
+          {athlete.hasLink && (
+            <span className="text-muted-2">
+              <span className={`mr-1.5 inline-block size-1.5 rounded-full align-middle ${athlete.consent ? "bg-ok" : "bg-warn"}`} />
+              {athlete.consent
+                ? t(athlete.consent.guardian ? "Data consent since {date}, with a parent's agreement" : "Data consent since {date}", { date: athlete.consent.since })
+                : t("No data consent yet: the athlete app asks on first open")}
+            </span>
+          )}
+          {/* What the coach hands over when an athlete asks for their data. */}
+          <a href={`/api/athlete-data?athleteId=${athlete.id}`} className="text-muted-2 hover:text-foreground" title={t("Everything kept about the athlete, to hand over when they ask for their data")}>
+            {t("Export all data (.json)")}
+          </a>
+          {own && <DeleteAthleteButton athlete={athlete} />}
+        </footer>
       </fieldset>
     </div>
   );
@@ -870,7 +892,8 @@ function DeleteAthleteButton({ athlete }: { athlete: RosterEntry }) {
   return (
     <div className="flex items-center gap-2">
       <span className="text-[12px] text-muted">
-        {t(athlete.programs.length === 1 ? "Delete {name} and {n} program?" : "Delete {name} and {n} programs?", { name: athlete.name, n: athlete.programs.length })}
+        {t(athlete.programs.length === 1 ? "Delete {name} and {n} program?" : "Delete {name} and {n} programs?", { name: athlete.name, n: athlete.programs.length })}{" "}
+        {t("Older daily backups on this computer keep a copy until they roll over.")}
       </span>
       <button
         type="button"

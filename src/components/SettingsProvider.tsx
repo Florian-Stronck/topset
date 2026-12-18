@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { updateSettings } from "@/app/settings/actions";
+import { addDictionary, dictCookie, hasDictionary, type ClientDictionary } from "@/lib/i18n";
 import { resolveTheme, usePref } from "@/lib/prefs";
 import { mergeSettings, setActiveSettings, type CoachSettings, type SettingsPatch } from "@/lib/settings";
 
@@ -20,9 +21,12 @@ const SettingsContext = createContext<Ctx | null>(null);
  */
 export function SettingsProvider({
   settings: fromServer,
+  i18n,
   children,
 }: {
   settings: CoachSettings;
+  /** The page's language from `clientDictionary()` (i18n-server.ts): words only when not saved here. */
+  i18n?: ClientDictionary;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -41,6 +45,9 @@ export function SettingsProvider({
 
   const settings = local ?? fromServer;
   setActiveSettings(settings);
+  // A language just picked reads in English until the refresh after saving brings its words.
+  takeDictionary(i18n);
+  useEffect(() => keepDictionary(i18n, () => router.refresh()), [i18n, router]);
 
   function update(patch: SettingsPatch) {
     // Onto the latest change, not this render's copy: two changes in a row both stick.
@@ -65,6 +72,38 @@ export function SettingsProvider({
       {children}
     </SettingsContext.Provider>
   );
+}
+
+const saved = (lang: string) => `topset-i18n-${lang}`;
+
+/** The page's words: as sent, or the copy this browser saved when the server didn't send them. */
+function takeDictionary(i18n: ClientDictionary | undefined) {
+  if (!i18n || i18n.lang === "en") return;
+  if (i18n.dict) return addDictionary(i18n.lang, i18n.dict);
+  // On the server every language is loaded already.
+  if (typeof window === "undefined" || hasDictionary(i18n.lang)) return;
+  try {
+    const copy = JSON.parse(localStorage.getItem(saved(i18n.lang)) ?? "null");
+    if (copy?.version === i18n.version) addDictionary(i18n.lang, copy.dict);
+  } catch {}
+}
+
+/**
+ * Saves words the server sent, and tells it so through a cookie. If the server thought this
+ * browser had them but it doesn't (storage cleared), drop the cookie and fetch the page again.
+ */
+function keepDictionary(i18n: ClientDictionary | undefined, refetch: () => void) {
+  if (!i18n || i18n.lang === "en") return;
+  const cookie = dictCookie(i18n.lang);
+  try {
+    if (i18n.dict) {
+      localStorage.setItem(saved(i18n.lang), JSON.stringify({ version: i18n.version, dict: i18n.dict }));
+      document.cookie = `${cookie}=${i18n.version}; path=/; max-age=31536000; samesite=lax`;
+    } else if (!hasDictionary(i18n.lang)) {
+      document.cookie = `${cookie}=; path=/; max-age=0`;
+      refetch();
+    }
+  } catch {}
 }
 
 export function useSettings(): Ctx {

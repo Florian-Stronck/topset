@@ -225,3 +225,34 @@ test("a fresh database beside an old sign-in takes the account's coach, not a pl
   assert.ok(one(c.db, `SELECT 1 FROM "Athlete" WHERE "id" = 'a1' AND "coachId" = 'me'`));
   assert.deepEqual(await onServer(`SELECT "name" FROM "Coach" WHERE "id" = 'me'`), { name: "Me" }, "the placeholder never goes up");
 });
+
+test("the logo goes up in its own column, and not again with every settings change", async () => {
+  const logo = "data:image/png;base64,AAAA";
+  sql(a(), `UPDATE "Coach" SET "logo" = ?, "settings" = '{"branding":{"logo":"stored"}}' WHERE "id" = 'me'`, logo);
+  await sync(a());
+  assert.deepEqual(await onServer(`SELECT "logo", "settings" FROM "Coach" WHERE "id" = 'me'`), { logo, settings: '{"branding":{"logo":"stored"}}' });
+
+  // Changed on the server behind the laptop's back: a settings change alone doesn't send the logo again.
+  await server.execute(`UPDATE "Coach" SET "logo" = 'kept' WHERE "id" = 'me'`);
+  sql(a(), `UPDATE "Coach" SET "settings" = '{"branding":{"logo":"stored","name":"Iron"}}' WHERE "id" = 'me'`);
+  await sync(a());
+  assert.deepEqual(await onServer(`SELECT "logo", "settings" FROM "Coach" WHERE "id" = 'me'`), { logo: "kept", settings: '{"branding":{"logo":"stored","name":"Iron"}}' });
+
+  // A new logo does go up, and reaches the other computer.
+  sql(a(), `UPDATE "Coach" SET "logo" = 'data:image/png;base64,BBBB' WHERE "id" = 'me'`);
+  await sync(a());
+  assert.deepEqual(await onServer(`SELECT "logo" FROM "Coach" WHERE "id" = 'me'`), { logo: "data:image/png;base64,BBBB" });
+  await sync(b());
+  assert.deepEqual(one(b().db, `SELECT "logo" FROM "Coach" WHERE "id" = 'me'`), { logo: "data:image/png;base64,BBBB" });
+});
+
+test("an app from before the logo's column sends it in the settings: the server takes it out", async () => {
+  const logo = "data:image/jpeg;base64,CCCC";
+  const settings = JSON.stringify({ branding: { name: "Iron", logo } });
+  const problem = await applyPush(server, "me", { tables: { Coach: { upsert: [{ id: "me", name: "Me", settings }], remove: [] } }, athlete: [] }, undefined, "old");
+  assert.equal(problem, null);
+  assert.deepEqual(await onServer(`SELECT "logo", "settings" FROM "Coach" WHERE "id" = 'me'`), {
+    logo,
+    settings: JSON.stringify({ branding: { name: "Iron", logo: "stored" } }),
+  });
+});

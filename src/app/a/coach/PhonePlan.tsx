@@ -12,7 +12,8 @@ import { formatPrescription } from "@/lib/intensity";
 import { dateOfDay } from "@/lib/schedule";
 import type { BlockData, DayData, RowData } from "@/lib/types";
 
-const field = "h-10 w-full min-w-0 rounded-lg border border-border bg-surface-2 px-2.5 text-[15px] outline-none focus:border-accent";
+const field = "h-10 w-full min-w-0 rounded border border-border bg-background px-2 text-[15px] font-normal normal-case tracking-normal text-foreground outline-none focus:border-accent";
+const label = "text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2";
 
 /** How intensity is written. A range or back-off set comes from the desktop; the phone only keeps it. */
 const TYPE_LABEL: Record<IntensityType, string> = { RPE: "RPE", RIR: "RIR", PERCENT: "%", WEIGHT: "Weight", RANGE: "Range", BACKOFF: "Backoff" };
@@ -55,33 +56,24 @@ export function PhonePlan({ athleteId, block, unit, initialWeek }: { athleteId: 
   const rulesRow = rulesFor ? block.weeks.flatMap((w) => w.days.flatMap((d) => d.rows)).find((r) => r.id === rulesFor) : undefined;
 
   return (
-    <div className="mt-4">
-      <div role="group" aria-label={t("Week")} className="flex gap-1.5 overflow-x-auto pb-1">
-        {block.weeks.map((w) => (
-          <button
-            key={w.id}
-            type="button"
-            aria-pressed={w.order === shown.order}
-            onClick={() => setWeek(w.order)}
-            className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] ${w.order === shown.order ? "border-accent text-accent" : "border-border text-muted"}`}
-          >
-            {t("Wk {n}", { n: w.order })}
-            {w.locked && ` · ${t("Locked")}`}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          aria-label={t("Weeks, phases and programs")}
-          className="h-9 w-11 shrink-0 rounded-full border border-dashed border-border text-[18px] text-muted"
-        >
-          +
+    <div>
+      <div className="-mx-4 flex items-center gap-2 border-b border-line px-4 pb-2.5">
+        <div role="group" aria-label={t("Week")} className="seg min-w-0 flex-nowrap overflow-x-auto [scrollbar-width:none]">
+          {block.weeks.map((w) => (
+            <button key={w.id} type="button" aria-pressed={w.order === shown.order} onClick={() => setWeek(w.order)} className="h-8 shrink-0 whitespace-nowrap px-2.5 text-[12px]">
+              {t("Wk {n}", { n: w.order })}
+              {w.locked && ` · ${t("Locked")}`}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setSheet(true)} aria-label={t("Weeks, phases and programs")} className="btn ml-auto h-9 shrink-0 text-muted">
+          {t("Weeks")}…
         </button>
       </div>
       {shown.locked && <p className="mt-2 text-[12px] text-muted">{t("Locked")}</p>}
       {error && <p className="mt-2 text-[13px] text-miss">{error}</p>}
 
-      <div className={`mt-3 space-y-3 ${pending ? "opacity-70" : ""}`}>
+      <div className={pending ? "opacity-70" : ""}>
         {shown.days.map((day) => (
           <Session
             key={day.id}
@@ -122,8 +114,8 @@ function Session({
   const rows = [...day.rows].sort((a, b) => a.order - b.order);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-surface">
-      <header className="flex items-center gap-2 bg-surface-2 px-3 py-2">
+    <section className="-mx-4">
+      <header className="flex items-center gap-2 border-b border-border bg-surface px-4 py-1">
         <span className="shrink-0 text-[12px] text-muted-2">
           {weekdayShort(weekdayOf(date))} {formatDate(date)}
         </span>
@@ -133,7 +125,7 @@ function Session({
           aria-label={t("Session name")}
           onKeyDown={enterLeaves}
           onBlur={(e) => e.target.value.trim() && e.target.value !== day.label && save(() => updateDay(day.id, { label: e.target.value }))}
-          className="h-8 min-w-0 flex-1 rounded-md bg-transparent px-1 text-[14px] font-semibold outline-none focus:bg-surface"
+          className="h-8 min-w-0 flex-1 rounded bg-transparent px-1 text-[13px] font-semibold outline-none focus:bg-background"
         />
         <label className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">
           <input type="checkbox" checked={day.rest} onChange={(e) => save(() => updateDay(day.id, { rest: e.target.checked }))} className="size-4 accent-[var(--accent)]" />
@@ -143,11 +135,11 @@ function Session({
 
       {!day.rest && (
         <>
-          <ul className="divide-y divide-border/60">
+          <ul>
             {rows.map((row, i) => (
               <li key={row.id}>
-                <button type="button" onClick={() => onOpen(row.id)} aria-expanded={open === row.id} className="flex w-full items-baseline gap-2 px-3 py-2.5 text-left">
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{row.exercise || t("Exercise")}</span>
+                <button type="button" onClick={() => onOpen(row.id)} aria-expanded={open === row.id} className="flex min-h-11 w-full items-center gap-2 border-b border-line px-4 text-left active:bg-surface-2">
+                  <span className="min-w-0 flex-1 truncate text-[14px]">{row.exercise || t("Exercise")}</span>
                   <span className="shrink-0 text-[13px] tabular-nums text-muted">
                     {volumeText(row)} @ {formatPrescription(row, unit)}
                   </span>
@@ -163,10 +155,10 @@ function Session({
               setAdding("");
               save(() => addRow(day.id, name));
             }}
-            className="flex gap-2 border-t border-border/60 px-3 py-2"
+            className="flex gap-2 border-b border-line px-4 py-2"
           >
             <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder={t("Exercise")} aria-label={t("Exercise")} className={field} />
-            <button type="submit" className="h-10 shrink-0 rounded-lg border border-border px-3 text-[13px] text-muted">
+            <button type="submit" className="btn h-10 shrink-0 text-muted">
               {t("Add exercise")}
             </button>
           </form>
@@ -204,8 +196,8 @@ function RowEditor({
   };
 
   return (
-    <div className="space-y-3 bg-surface-2/50 px-3 pb-3 pt-1">
-      <label className="block text-[12px] text-muted">
+    <div className="space-y-2.5 border-b border-line bg-surface px-4 pb-3 pt-2">
+      <label className={`block ${label}`}>
         {t("Exercise")}
         <input
           defaultValue={row.exercise}
@@ -215,15 +207,15 @@ function RowEditor({
         />
       </label>
       <div className="grid grid-cols-[1fr_1fr_1.2fr_1fr] gap-2">
-        <label className="text-[12px] text-muted">
+        <label className={label}>
           {t("Sets")}
           <input inputMode="numeric" defaultValue={row.sets ?? ""} onKeyDown={enterLeaves} onBlur={(e) => number("sets", e.target.value)} className={`${field} mt-1 text-center tabular-nums`} />
         </label>
-        <label className="text-[12px] text-muted">
+        <label className={label}>
           {t("Reps")}
           <input inputMode="numeric" defaultValue={row.reps ?? ""} onKeyDown={enterLeaves} onBlur={(e) => number("reps", e.target.value)} className={`${field} mt-1 text-center tabular-nums`} />
         </label>
-        <label className="text-[12px] text-muted">
+        <label className={label}>
           {t("Intensity")}
           <select
             value={type}
@@ -241,36 +233,41 @@ function RowEditor({
             ))}
           </select>
         </label>
-        <label className="text-[12px] text-muted">
+        <label className={label}>
           &nbsp;
           <input inputMode="decimal" defaultValue={row.intensity ?? ""} aria-label={t("Intensity")} onKeyDown={enterLeaves} onBlur={(e) => number("intensity", e.target.value)} className={`${field} mt-1 text-center tabular-nums`} />
         </label>
       </div>
-      <label className="block text-[12px] text-muted">
+      <label className={`block ${label}`}>
         {t("Coach notes")}
         <textarea
           defaultValue={row.coachNotes ?? ""}
           rows={2}
           onBlur={(e) => e.target.value !== (row.coachNotes ?? "") && save(() => updateCell(row.id, { coachNotes: e.target.value.trim() || null }))}
-          className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-2 text-[15px] outline-none focus:border-accent"
+          className="mt-1 w-full rounded border border-border bg-background px-2 py-2 text-[15px] normal-case tracking-normal text-foreground outline-none focus:border-accent"
         />
       </label>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={first} onClick={() => save(() => moveRow(row.id, "up"))} aria-label={t("Move up")} className="h-9 rounded-lg border border-border px-3 text-[14px] text-muted disabled:opacity-40">
+        <button type="button" disabled={first} onClick={() => save(() => moveRow(row.id, "up"))} aria-label={t("Move up")} className="btn h-9 text-[14px] text-muted">
           ↑
         </button>
-        <button type="button" disabled={last} onClick={() => save(() => moveRow(row.id, "down"))} aria-label={t("Move down")} className="h-9 rounded-lg border border-border px-3 text-[14px] text-muted disabled:opacity-40">
+        <button type="button" disabled={last} onClick={() => save(() => moveRow(row.id, "down"))} aria-label={t("Move down")} className="btn h-9 text-[14px] text-muted">
           ↓
         </button>
-        <button type="button" onClick={onRules} className="h-9 rounded-lg border border-border px-3 text-[13px] text-muted">
+        <button type="button" onClick={onRules} className="btn h-9 text-muted">
           {t("Progression")}
           {row.rules.length > 0 && ` · ${row.rules.length}`}
         </button>
         <span className="flex-1" />
         <button
           type="button"
-          onClick={() => window.confirm(t("Delete {name}?", { name: row.exercise || t("Exercise") })) && save(() => deleteRow(row.id))}
-          className="h-9 rounded-lg px-3 text-[13px] text-miss"
+          onClick={() => window.confirm(t("Delete {name}?", { name: row.exercise || t("Exercise") })) &&
+            save(async () => {
+              // Not on the phone, which has no undo: the desktop takes it back if it was a slip.
+              if (!(await deleteRow(row.id))) throw new Error("The athlete logged results on this exercise. Delete it in the desktop app, where it can be undone.");
+            })
+          }
+          className="h-9 px-2 text-[12px] text-miss"
         >
           {t("Delete")}
         </button>

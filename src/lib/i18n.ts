@@ -1,9 +1,43 @@
-import de from "@/lib/i18n/de";
-import fr from "@/lib/i18n/fr";
-import lb from "@/lib/i18n/lb";
-import { activeSettings, type Language } from "@/lib/settings";
+import type { Tier } from "@prisma/client";
+import { activeSettings, DEFAULTS, type Language } from "@/lib/settings";
 
-const DICTS: Record<Exclude<Language, "en">, Record<string, string>> = { de, fr, lb };
+type Dictionary = Record<string, string>;
+
+/**
+ * The server holds every language. The browser holds only the one its page is in, handed
+ * over by `SettingsProvider`: the three files are ~480 KB, too much for the athlete's phone.
+ * `typeof window` is replaced at build time, so the browser bundle drops these requires.
+ */
+const DICTS: Partial<Record<Language, Dictionary>> =
+  typeof window === "undefined"
+    ? {
+        /* eslint-disable @typescript-eslint/no-require-imports */
+        de: require("./i18n/de").default,
+        fr: require("./i18n/fr").default,
+        lb: require("./i18n/lb").default,
+        /* eslint-enable @typescript-eslint/no-require-imports */
+      }
+    : {};
+
+/** The translations for a language, for the server to pass to the browser; none for English. */
+export function dictionary(lang: Language): Dictionary | undefined {
+  return DICTS[lang];
+}
+
+/** Keeps a language's translations the server sent, for `t` in the browser. */
+export function addDictionary(lang: Language, dict: Dictionary | undefined) {
+  if (dict) DICTS[lang] = dict;
+}
+
+export function hasDictionary(lang: Language): boolean {
+  return lang === "en" || DICTS[lang] !== undefined;
+}
+
+/** A page's language as the server hands it over: the words only when the browser lacks them. */
+export type ClientDictionary = { lang: Language; version: string; dict?: Dictionary };
+
+/** The cookie that tells the server which version of a language the browser has saved. */
+export const dictCookie = (lang: Language) => `topset-i18n-${lang}`;
 
 export const LANGUAGES: { id: Language; name: string }[] = [
   { id: "en", name: "English" },
@@ -37,7 +71,21 @@ export function t(text: string, vars?: Record<string, string | number>): string 
 
 /** `t` in a language named outright, for text written outside any page (a push notification). */
 export function tIn(lang: Language, text: string, vars?: Record<string, string | number>): string {
-  const out = lang === "en" ? text : (DICTS[lang][text] ?? text);
+  const out = DICTS[lang]?.[text] ?? text;
   if (!vars) return out;
   return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
+/** What the coach calls a tier — the built-in names in their language, their own as typed. */
+export function tierLabel(tier: Tier): string {
+  const own = activeSettings().tiers[tier]?.label;
+  if (!own || own === DEFAULTS.tiers[tier].label) return t(DEFAULTS.tiers[tier].label);
+  return own;
+}
+
+/** The name the n-th phase of a program gets (0-based), translated while it is a default. */
+export function phaseName(n: number): string {
+  const own = activeSettings().phaseNames[n];
+  if (!own) return t("Phase {n}", { n: n + 1 });
+  return DEFAULTS.phaseNames.includes(own) ? t(own) : own;
 }

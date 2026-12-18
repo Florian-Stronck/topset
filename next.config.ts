@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
       "./*.db-*",
       "./*.db.backup-*",
       "./topset-cloud.json",
+      "./topset-cloud.key",
       "./topset-videos/**",
       "./.env*",
     ],
@@ -45,7 +46,15 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Browsers only act on it over https (the hosted server), never on the desktop's http.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
+      },
+      {
+        // An athlete link carries its secret in the path: never hand it on to another site.
+        source: "/a/:path*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
     ];
   },

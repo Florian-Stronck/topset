@@ -12,7 +12,8 @@ const MAXES = [
 
 type Max = (typeof MAXES)[number]["key"];
 
-const field = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-[15px] outline-none focus:border-accent";
+const field = "h-11 w-full rounded border border-border bg-background px-2.5 text-[15px] font-normal normal-case tracking-normal text-foreground outline-none focus:border-accent";
+const label = "flex flex-col gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2";
 
 /**
  * The athlete's profile on the coach's phone: their 1RMs, the division they lift in and the
@@ -46,12 +47,12 @@ export function PhoneProfile({
   }
 
   return (
-    <div className="mt-5 flex flex-col gap-5">
+    <div className="mt-4 flex flex-col gap-4">
       <section>
-        <h2 className="text-[13px] font-semibold">{t("Maxes")}</h2>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <h2 className="-mx-4 border-b border-border px-4 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{t("Maxes")}</h2>
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {MAXES.map((m) => (
-            <label key={m.key} className="flex flex-col gap-1 text-[12px] text-muted">
+            <label key={m.key} className={label}>
               {t(m.label)} ({unit})
               <input
                 type="text"
@@ -66,12 +67,12 @@ export function PhoneProfile({
         </div>
       </section>
 
-      <label className="flex flex-col gap-1 text-[13px] font-semibold">
+      <label className={label}>
         {t("Division")}
         <select
           defaultValue={athlete.sex ?? ""}
           onChange={(e) => save(() => updateProfile(athlete.id, { sex: e.target.value === "M" || e.target.value === "F" ? e.target.value : null }))}
-          className={`${field} font-normal`}
+          className={field}
         >
           <option value="">—</option>
           <option value="M">{t("Men")}</option>
@@ -79,14 +80,14 @@ export function PhoneProfile({
         </select>
       </label>
 
-      <label className="flex flex-col gap-1 text-[13px] font-semibold">
+      <label className={label}>
         {t("Notes")}
         <textarea
           defaultValue={athlete.notes ?? ""}
           rows={6}
           placeholder={t("Goals, history, anything to remember. Only you see this.")}
           onBlur={(e) => e.target.value !== (athlete.notes ?? "") && save(() => updateProfile(athlete.id, { notes: e.target.value }))}
-          className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[15px] font-normal leading-relaxed outline-none placeholder:text-muted-2 focus:border-accent"
+          className={`${field} h-auto py-2 leading-relaxed placeholder:text-muted-2`}
         />
       </label>
 

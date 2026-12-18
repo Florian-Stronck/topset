@@ -8,8 +8,27 @@ import { shortDate } from "@/lib/athlete-format";
 import type { InboxMessage } from "@/lib/athlete-queries";
 import { t } from "@/lib/i18n";
 
-/** How often the open chat looks for new messages while it's on screen. */
-const POLL_MS = 2_000;
+/** How long the open chat waits between looks: fast while messages move, slower while it's quiet. */
+const STEPS_MS = [2_000, 5_000, 15_000];
+/** Quiet looks at one pace before slowing to the next. */
+const QUIET_LOOKS = 5;
+/** Every so many looks, the whole list: catches a note synced late from a desktop clock far behind. */
+const FULL_EVERY = 20;
+
+/** The newest `updatedAt` in the list, or undefined when there's nothing yet. */
+function newest(list: InboxMessage[]): string | undefined {
+  return list.reduce<string | undefined>((max, m) => (max === undefined || m.updatedAt > max ? m.updatedAt : max), undefined);
+}
+
+/** The list with changed messages swapped in, new ones added and deleted ones dropped, oldest first. */
+function merge(list: InboxMessage[], changes: InboxMessage[]): InboxMessage[] {
+  const byId = new Map(list.map((m) => [m.id, m]));
+  for (const m of changes) {
+    if (m.deleted) byId.delete(m.id);
+    else byId.set(m.id, m);
+  }
+  return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
 
 /**
  * The chat with the coach: theirs on the left — session notes tagged with the session and
@@ -40,17 +59,61 @@ export function Chat({ token, messages: initial }: { token: string; messages: In
     if (messages.some((m) => m.sender === "coach" && !m.read && !fresh.has(m.id))) void markRead(token);
   }, [messages, fresh, token]);
 
-  // Just the messages, not the whole page: one small request while the chat is on screen.
+  const latest = useRef(messages);
   useEffect(() => {
+    latest.current = messages;
+  }, [messages]);
+  /** Back to the fast pace: the athlete is typing or just sent something. */
+  const wake = useRef(() => {});
+
+  // Just what changed, not the whole page, and less often while nothing does. Stops while
+  // the tab is hidden and looks at once when it's back.
+  useEffect(() => {
+    let step = 0;
+    let quiet = 0;
+    let looks = 0;
     let busy = false;
-    const timer = setInterval(() => {
-      if (busy || document.visibilityState !== "visible") return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const later = () => {
+      clearTimeout(timer);
+      if (!stopped) timer = setTimeout(look, STEPS_MS[step]);
+    };
+    async function look() {
+      clearTimeout(timer);
+      if (busy || stopped || document.visibilityState !== "visible") return;
       busy = true;
-      void chatMessages(token)
-        .then(setMessages, () => {})
-        .finally(() => (busy = false));
-    }, POLL_MS);
-    return () => clearInterval(timer);
+      const since = ++looks % FULL_EVERY === 0 ? undefined : newest(latest.current);
+      try {
+        const got = await chatMessages(token, since);
+        const next = since === undefined ? got : merge(latest.current, got);
+        if (JSON.stringify(next) !== JSON.stringify(latest.current)) {
+          setMessages(next);
+          step = quiet = 0;
+        } else if (++quiet >= QUIET_LOOKS && step < STEPS_MS.length - 1) {
+          step++;
+          quiet = 0;
+        }
+      } catch {}
+      busy = false;
+      later();
+    }
+    wake.current = () => {
+      step = quiet = 0;
+      if (!busy) later();
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      step = quiet = 0;
+      void look();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    later();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [token]);
 
   useEffect(() => {
@@ -66,6 +129,7 @@ export function Chat({ token, messages: initial }: { token: string; messages: In
         const m = await sendChat(token, body);
         setMessages((list) => [...list, m]);
         setDraft("");
+        wake.current();
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
@@ -126,6 +190,7 @@ export function Chat({ token, messages: initial }: { token: string; messages: In
             value={draft}
             rows={Math.min(4, draft.split("\n").length)}
             onChange={(e) => setDraft(e.target.value)}
+            onFocus={() => wake.current()}
             placeholder={t("Write a message…")}
             aria-label={t("Write a message…")}
             className="min-h-11 flex-1 resize-none rounded-2xl border border-border bg-surface px-3.5 py-2.5 text-[15px] outline-none placeholder:text-muted-2 focus:border-accent"

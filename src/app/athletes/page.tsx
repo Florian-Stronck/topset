@@ -1,3 +1,4 @@
+import { pickAthlete } from "@/lib/last-athlete";
 import { loadHub } from "@/app/athletes/hub";
 import { Roster, type RosterEntry } from "@/components/Roster";
 import { Sidebar } from "@/components/Sidebar";
@@ -37,10 +38,11 @@ export default async function AthletesPage({
   const names = new Map((await prisma.coach.findMany({ select: { id: true, name: true } })).map((c) => [c.id, c.name]));
   const today = ymdOf(calendarToday());
   const ids = athletes.map((a) => a.id);
-  const picked = params.athlete ?? params.link ?? params.phone ?? athletes[0]?.id;
+  const picked = params.athlete ?? params.link ?? params.phone ?? (athletes.length ? (await pickAthlete(athletes)).id : undefined);
   const tab: AthleteTab =
     params.link || params.phone || params.share === "1" ? "app" : ATHLETE_TABS.includes(params.tab as AthleteTab) ? (params.tab as AthleteTab) : "overview";
-  const [meets, injuries, weighIns, hub] = await Promise.all([
+  const [consents, meets, injuries, weighIns, hub] = await Promise.all([
+    prisma.athleteConsent.findMany({ where: { athleteId: { in: ids }, deletedAt: null }, select: { athleteId: true, day: true, guardian: true } }),
     getNextMeets(ids, new Date(`${today}T00:00:00`)),
     getActiveInjuries(ids, today),
     getBodyweights(ids, addDays(today, -21)),
@@ -69,6 +71,10 @@ export default async function AthletesPage({
     sex: a.sex,
     activeProgramId: a.activeProgramId,
     hasLink: a.accessToken !== null,
+    consent: (() => {
+      const c = consents.find((x) => x.athleteId === a.id);
+      return c ? { since: formatDate(c.day), guardian: c.guardian } : null;
+    })(),
     checkin: checkinStatus(lastCheckin.get(a.id) ?? null, { hasLink: a.accessToken !== null, linksOn }),
     share: a.share,
     sharedWith: a.shares

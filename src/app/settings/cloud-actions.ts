@@ -105,6 +105,7 @@ export async function createAccount(input: {
   password: string;
   name: string;
   code: string;
+  acceptTerms: boolean;
 }): Promise<Result> {
   assertCoach();
   const server = serverOf(input.server);

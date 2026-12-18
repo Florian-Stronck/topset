@@ -16,7 +16,8 @@ import {
 } from "@/app/programming/actions";
 import { useHistory } from "@/components/history";
 import { addWeekUndoable, ProgrammingGrid } from "@/components/ProgrammingGrid";
-import { addPhaseUndoable, closeGapUndoable, moveProgramUndoable, pastePhaseUndoable, programOverlap, setActiveProgramUndoable, Topbar, type Panel } from "@/components/Topbar";
+import { addPhaseUndoable, archiveProgramUndoable, closeGapUndoable, moveProgramUndoable, pastePhaseUndoable, programOverlap, setActiveProgramUndoable } from "@/components/program-steps";
+import { Topbar, type Panel } from "@/components/Topbar";
 import { WholeProgramSheet, type ProgramPosition } from "@/components/WholeProgramSheet";
 import type { MeetSummary } from "@/lib/competition";
 import { describeGap, phaseGaps, today, ymdOf } from "@/lib/dates";
@@ -364,6 +365,27 @@ export function ProgrammingWorkspace({
         keywords: "duplicate clone another athlete",
         run: () => setPanel("copy"),
       },
+      program.archivedAt
+        ? {
+            id: "program-unarchive",
+            group: "Program",
+            title: t("Unarchive this program"),
+            keywords: "restore archived back lists",
+            run: () => archiveProgramUndoable(history, program.id, false, () => router.refresh()),
+          }
+        : {
+            id: "program-archive",
+            group: "Program",
+            title: t("Archive this program"),
+            keywords: "done finished hide remove delete keep logs",
+            run: () => {
+              // Off it onto the next program still in the lists, as deleting used to.
+              const next = programs.find((p) => p.id !== program.id && !p.archivedAt && p.phases[0]);
+              return archiveProgramUndoable(history, program.id, true, () =>
+                router.push(next ? `/programming?athlete=${athlete.id}&phase=${next.phases[0].id}` : `/programming?athlete=${athlete.id}`),
+              );
+            },
+          },
       {
         id: "export-xlsx",
         group: "Export",
@@ -543,7 +565,7 @@ export function ProgrammingWorkspace({
       });
     }
 
-    const { pairs, overlapping, chosen } = programOverlap(programs, athlete);
+    const { pairs, overlapping, chosen } = programOverlap(programs.filter((p) => !p.archivedAt), athlete);
     for (const o of pairs) {
       const later = programs.find((p) => p.id === o.later);
       const earlier = programs.find((p) => p.id === o.earlier);

@@ -51,12 +51,31 @@ export async function migrateRemote(client: Client, migrationsDir: string): Prom
     const file = path.join(migrationsDir, name, "migration.sql");
     if (!fs.existsSync(file)) continue;
     const sql = fs.readFileSync(file, "utf8");
-    await client.executeMultiple(sql);
-    await client.execute({
-      sql: `INSERT INTO "_prisma_migrations" (id, checksum, migration_name, started_at, finished_at, applied_steps_count)
-            VALUES (?, ?, ?, current_timestamp, current_timestamp, 1)`,
-      args: [crypto.randomUUID(), crypto.createHash("sha256").update(sql).digest("hex"), name],
-    });
+    // One transaction per migration, ledger row included: a statement that fails leaves
+    // neither half a migration nor a row claiming it ran. `migrate` also turns foreign keys
+    // off around it, as Prisma's table rebuilds expect (a PRAGMA inside a transaction is ignored).
+    await client.migrate([
+      ...splitSql(sql),
+      {
+        sql: `INSERT INTO "_prisma_migrations" (id, checksum, migration_name, started_at, finished_at, applied_steps_count)
+              VALUES (?, ?, ?, current_timestamp, current_timestamp, 1)`,
+        args: [crypto.randomUUID(), crypto.createHash("sha256").update(sql).digest("hex"), name],
+      },
+    ]);
   }
   return pending;
+}
+
+/**
+ * A migration file's statements. Prisma writes one statement per `;`-ended line and no
+ * triggers; comment lines go first so a `;` in prose never splits one.
+ */
+export function splitSql(sql: string): string[] {
+  return sql
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("--"))
+    .join("\n")
+    .split(/;\s*$/m)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }

@@ -1,6 +1,6 @@
 import { inviteCode } from "@/lib/auth";
 import { allowTry, body, clearTries, fail, json, locked, withCoach } from "@/lib/coach-api";
-import { isRole } from "@/lib/roles";
+import { isRole, ROLES } from "@/lib/roles";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -57,16 +57,22 @@ export async function POST(request: Request) {
         if (!share || (share.expiresAt && share.expiresAt <= new Date())) return fail("That code doesn't work. Check it, or ask for a new one.", 404);
         if (share.athlete.coachId === coach.id) return fail("That athlete is already yours.");
         if (!isRole(share.role)) return fail("That code doesn't work. Ask for a new one.");
-        await prisma.$transaction([
-          prisma.athleteShare.upsert({
-            where: { athleteId_coachId: { athleteId: share.athleteId, coachId: coach.id } },
-            create: { athleteId: share.athleteId, coachId: coach.id, role: share.role },
-            update: { role: share.role },
-          }),
-          ...(share.reusable ? [] : [prisma.shareCode.delete({ where: { code: share.code } })]),
-        ]);
+        const codeRole = share.role;
+        const where = { athleteId_coachId: { athleteId: share.athleteId, coachId: coach.id } };
+        const role = await prisma
+          .$transaction(async (tx) => {
+            // A one-time code is claimed here: of two redeems at once, only one gets it.
+            if (!share.reusable && (await tx.shareCode.deleteMany({ where: { code: share.code } })).count !== 1) throw new Error("used");
+            // An old weaker code never takes away access the coach already has.
+            const had = (await tx.athleteShare.findUnique({ where, select: { role: true } }))?.role;
+            const role = isRole(had) && ROLES.indexOf(had) > ROLES.indexOf(codeRole) ? had : codeRole;
+            await tx.athleteShare.upsert({ where, create: { athleteId: share.athleteId, coachId: coach.id, role }, update: { role } });
+            return role;
+          })
+          .catch(() => null);
+        if (!role) return fail("That code doesn't work. Check it, or ask for a new one.", 404);
         await clearTries(key);
-        return json({ ok: true, athlete: share.athlete.name, role: share.role });
+        return json({ ok: true, athlete: share.athlete.name, role });
       }
       case "role": {
         if (!isRole(input.role)) return fail("Pick view, review or edit.");

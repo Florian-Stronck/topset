@@ -102,6 +102,21 @@ export const COMMAND_SPECS: CommandSpec[] = [
   { id: "redo", group: "Edit", title: "Redo", keys: ["mod+y", "mod+shift+z"] },
   { id: "find-replace", group: "Edit", title: "Find and replace", keys: ["mod+f", "mod+h"] },
 
+  // The video viewer. Bare keys, so they only fire while no note field has focus.
+  { id: "video-frame-back", group: "Video", title: "Frame back", keys: [","] },
+  { id: "video-frame-forward", group: "Video", title: "Frame forward", keys: ["."] },
+  { id: "video-back-10", group: "Video", title: "10 frames back", keys: ["shift+arrowleft"] },
+  { id: "video-forward-10", group: "Video", title: "10 frames forward", keys: ["shift+arrowright"] },
+  { id: "video-mark", group: "Video", title: "Mark this frame", keys: ["m"] },
+  { id: "video-prev-mark", group: "Video", title: "Previous mark", keys: ["["] },
+  { id: "video-next-mark", group: "Video", title: "Next mark", keys: ["]"] },
+  { id: "video-draw", group: "Video", title: "Draw on the frame", keys: ["d"] },
+  { id: "video-fullscreen", group: "Video", title: "Full screen", keys: ["f"] },
+  { id: "video-zoom-in", group: "Video", title: "Zoom in", keys: ["=", "+"] },
+  { id: "video-zoom-out", group: "Video", title: "Zoom out", keys: ["-"] },
+  { id: "video-zoom-reset", group: "Video", title: "Reset zoom", keys: ["0"] },
+  { id: "video-undo-shape", group: "Video", title: "Undo last drawing" },
+
   // Each screen's own, listed early so they lead that screen's palette.
   // The inbox takes bare keys, like a mail client: they never fire while typing.
   { id: "inbox-next", group: "Overview", title: "Next in the inbox", keys: ["j"] },
@@ -245,6 +260,8 @@ export const COMMAND_SPECS: CommandSpec[] = [
   { id: "program-rename", group: "Program", title: "Rename program" },
   { id: "program-import", group: "Program", title: "Import program file…" },
   { id: "program-copy", group: "Program", title: "Copy program…" },
+  { id: "program-archive", group: "Program", title: "Archive this program" },
+  { id: "program-unarchive", group: "Program", title: "Unarchive this program" },
   { id: "program-active", group: "Program", title: "Make this program the active one" },
   { id: "whole-program", group: "Program", title: "Whole program" },
 

@@ -1,6 +1,4 @@
 import type { IntensityType, MeetLift, Tier, Unit } from "@prisma/client";
-import { cache } from "react";
-import { t } from "@/lib/i18n";
 
 /**
  * Everything a coach can set that travels with their data — stored as JSON on the Coach
@@ -276,10 +274,13 @@ export function mergeSettings<T>(base: T, over: unknown): T {
   return out as T;
 }
 
-/** What the browser gets in place of the logo itself; the image is served by /api/logo. */
+/**
+ * What the settings hold in place of the logo itself, which has its own column (Coach.logo):
+ * served by /api/logo, and put in for an export by `loadLogo` (coach-settings.ts).
+ */
 export const LOGO_STORED = "stored";
 
-/** The settings as sent to every page — the same, minus the logo's bytes. */
+/** The settings as sent to every page — the same, minus any logo's bytes still in them. */
 export function forClient(settings: CoachSettings): CoachSettings {
   if (!settings.branding.logo) return settings;
   return { ...settings, branding: { ...settings.branding, logo: LOGO_STORED } };
@@ -327,18 +328,27 @@ export function setActiveSettings(settings: CoachSettings) {
 
 /**
  * On the Topset server one process answers for many coaches at once, so the settings of the
- * coach a page is for live in a slot that belongs to that one request (React's `cache` is
- * per request while server components render) rather than in the shared value above.
+ * coach a request is for are kept against that request rather than in the shared value above.
+ * The key is Next's own per-request store, handed in by the server side (`coach-settings.ts`)
+ * so this module stays safe for the browser. Not React's `cache`: that is per request only
+ * while server components render, and server actions and route handlers would read defaults.
  */
-const requestSlot = cache((): { settings: CoachSettings | null } => ({ settings: null }));
+const byRequest = new WeakMap<object, CoachSettings>();
+let requestKey: () => object | undefined = () => undefined;
+
+export function keyRequestsBy(key: () => object | undefined) {
+  requestKey = key;
+}
 
 export function setRequestSettings(settings: CoachSettings) {
-  if (typeof window === "undefined") requestSlot().settings = settings;
+  const key = typeof window === "undefined" ? requestKey() : undefined;
+  if (key) byRequest.set(key, settings);
 }
 
 export function activeSettings(): CoachSettings {
   if (typeof window === "undefined") {
-    const own = requestSlot().settings;
+    const key = requestKey();
+    const own = key && byRequest.get(key);
     if (own) return own;
   }
   return active;
@@ -346,16 +356,3 @@ export function activeSettings(): CoachSettings {
 
 export const TIERS: Tier[] = ["PRIMARY", "SECONDARY", "VARIATION", "BACKOFF", "ACCESSORY"];
 
-/** What the coach calls a tier — the built-in names in their language, their own as typed. */
-export function tierLabel(tier: Tier): string {
-  const own = active.tiers[tier]?.label;
-  if (!own || own === DEFAULTS.tiers[tier].label) return t(DEFAULTS.tiers[tier].label);
-  return own;
-}
-
-/** The name the n-th phase of a program gets (0-based), translated while it is a default. */
-export function phaseName(n: number): string {
-  const own = active.phaseNames[n];
-  if (!own) return t("Phase {n}", { n: n + 1 });
-  return DEFAULTS.phaseNames.includes(own) ? t(own) : own;
-}

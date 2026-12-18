@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { CommandCenter } from "@/components/CommandCenter";
 import { SettingsProvider } from "@/components/SettingsProvider";
 import { loadSettings } from "@/lib/coach-settings";
+import { clientDictionary } from "@/lib/i18n-server";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 import { forClient } from "@/lib/settings";
 import "./globals.css";
@@ -29,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <SettingsProvider settings={forClient(settings)}>
+        <SettingsProvider settings={forClient(settings)} i18n={await clientDictionary(settings.language)}>
           {children}
           <CommandCenter />
         </SettingsProvider>

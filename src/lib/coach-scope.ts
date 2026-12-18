@@ -29,6 +29,7 @@ export const SCOPE: { table: string; parents: Parent[] }[] = [
   { table: "Meeting", parents: [{ column: "athleteId", table: "Athlete" }] },
   { table: "Meet", parents: [{ column: "athleteId", table: "Athlete" }] },
   { table: "MeetTask", parents: [{ column: "athleteId", table: "Athlete" }] },
+  { table: "AthleteConsent", parents: [{ column: "athleteId", table: "Athlete" }] },
   {
     table: "Block",
     parents: [
@@ -48,6 +49,7 @@ export const SCOPE: { table: string; parents: Parent[] }[] = [
   },
   { table: "ProgressionRule", parents: [{ column: "rowId", table: "ExerciseRow" }] },
   { table: "SetLog", parents: [{ column: "rowId", table: "ExerciseRow" }] },
+  { table: "VideoNote", parents: [{ column: "rowId", table: "ExerciseRow" }] },
 ];
 
 export const SCOPED_TABLES = SCOPE.map((s) => s.table);

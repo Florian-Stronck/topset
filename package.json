@@ -1,6 +1,6 @@
 {
   "name": "topset",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -12,6 +12,7 @@
     "postinstall": "prisma generate",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "desktop": "electron .",
+    "desktop:staging": "node scripts/desktop-staging.mjs",
     "desktop:build": "node scripts/make-icon.mjs && next build && node scripts/prepare-desktop.mjs && node scripts/package-desktop.mjs",
     "desktop:release": "node scripts/make-icon.mjs && next build && node scripts/prepare-desktop.mjs && node scripts/package-desktop.mjs --publish",
     "db:push": "prisma db push",

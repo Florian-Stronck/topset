@@ -1,5 +1,6 @@
 "use client";
 
+import { round1 } from "@/lib/intensity";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -17,7 +18,6 @@ const section = "flex min-w-0 flex-col gap-1.5";
 const h2 = "text-[14px] font-semibold";
 const more = "ml-auto text-[12px] text-muted hover:text-foreground";
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-const round1 = (n: number) => Math.round(n * 10) / 10;
 
 const CELL: Record<DayStatus, string> = {
   done: "bg-ok/80",
